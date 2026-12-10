@@ -3,7 +3,8 @@
 // choisir, Entrée ou clic pour exécuter, Échap pour fermer.
 //
 // Commandes : exporter et importer la configuration du calendrier dans un
-// fichier JSON.
+// fichier JSON. Les autres modules ajoutent les leurs par Commandes.ajouter
+// (choix du rendu d'impression, noir-et-blanc.js).
 //
 // Format du fichier (version 1). Les dates sont au format ISO, découplées
 // des clés du localStorage (jjmmaaaa, mmaaaa, aaaammjj) :
@@ -318,7 +319,10 @@ var Commandes = (function () {
 		c.action();
 	}
 
-	return { init: creer, lireDonnees: lireDonnees, exporterDonnees: exporterDonnees };
+	// commande d'un autre module (noir-et-blanc.js), à ajouter avant l'ouverture
+	function ajouter(libelle, action) { COMMANDES.push({ libelle: libelle, action: action }); }
+
+	return { init: creer, lireDonnees: lireDonnees, exporterDonnees: exporterDonnees, ajouter: ajouter };
 })();
 
 $(document).ready(Commandes.init);

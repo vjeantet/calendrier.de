@@ -1,0 +1,180 @@
+/* Rendus noir et blanc (voir noir-et-blanc.js) : classe nb-<mode> de <html>,
+   data-c = clé de COULEURS_JOUR sur .jour.colore et .bande. */
+
+/* ---------- commun ---------- */
+
+/* l'écran montre ce que rendra l'imprimante ; les popovers, rattachés à
+   <html>, gardent leurs couleurs */
+@media screen {
+	html.nb body{filter:grayscale(1);}
+}
+html.nb .bande{opacity:1;}
+html.nb .jour.colore{background-color:transparent;}
+html.nb .today{background-color:transparent;}
+
+#legende-periodes{display:none;}
+
+/* ---------- trames ----------
+ * Fond de jour : un motif par couleur. Pas de lignes horizontales, qui se
+ * lisent comme du texte barré ; un halo blanc détache le texte du motif.
+ * Week-end et férié : gris très clair uni. Aujourd'hui : n° en négatif.
+ * Bandes : 7 styles de trait ; les couleurs d'un même :is() le partagent.
+ */
+html.nb-trames .jour{text-shadow:0 0 2px #fff, 0 0 2px #fff, 0 0 1px #fff;}
+html.nb-trames :is(.ferie, .J_S, .J_D){background-color:#f0f0f0;}
+html.nb-trames .today .numero_jour{background:#000; color:#fff; text-shadow:none;}
+
+html.nb-trames .jour.colore[data-c="rouge"]  {background-image:repeating-linear-gradient(45deg, #777 0 1px, transparent 1px 5px);}
+html.nb-trames .jour.colore[data-c="orange"] {background-image:repeating-linear-gradient(-45deg, #777 0 1px, transparent 1px 5px);}
+html.nb-trames .jour.colore[data-c="jaune"]  {background-image:radial-gradient(circle, #777 0.9px, transparent 1.3px); background-size:4px 4px;}
+html.nb-trames .jour.colore[data-c="vert"]   {background-image:radial-gradient(circle, #888 1.6px, transparent 2px); background-size:7px 7px;}
+html.nb-trames .jour.colore[data-c="menthe"] {background-image:repeating-linear-gradient(90deg, #777 0 1px, transparent 1px 5px);}
+html.nb-trames .jour.colore[data-c="cyan"]   {background-image:repeating-linear-gradient(0deg, #999 0 1px, transparent 1px 6px), repeating-linear-gradient(90deg, #999 0 1px, transparent 1px 6px);}
+html.nb-trames .jour.colore[data-c="ciel"]   {background-image:repeating-linear-gradient(45deg, #999 0 1px, transparent 1px 6px), repeating-linear-gradient(-45deg, #999 0 1px, transparent 1px 6px);}
+html.nb-trames .jour.colore[data-c="bleu"]   {background-image:repeating-linear-gradient(45deg, #ccc 0 2px, transparent 2px 6px);}
+html.nb-trames .jour.colore[data-c="indigo"] {background-image:radial-gradient(circle, #777 1px, transparent 1.4px); background-size:3px 3px;}
+html.nb-trames .jour.colore[data-c="violet"] {background-image:repeating-linear-gradient(70deg, #888 0 1px, transparent 1px 4px);}
+html.nb-trames .jour.colore[data-c="rose"]   {background-image:repeating-linear-gradient(90deg, #ccc 0 2px, transparent 2px 6px);}
+html.nb-trames .jour.colore[data-c="brun"]   {background-color:#c4c4c4;}
+html.nb-trames .jour.colore[data-c="gris"]   {background-color:#e0e0e0;}
+
+/* --t : teinte du trait, noire ou grise selon la couleur */
+html.nb-trames .bande{background-color:#000 !important;}
+html.nb-trames .bande:is([data-c="violet"], [data-c="rose"], [data-c="indigo"], [data-c="brun"]){--t:#888;}
+html.nb-trames .bande:is([data-c="jaune"], [data-c="ciel"]){background:#fff !important; box-shadow:inset 0 0 0 1px #000;}
+html.nb-trames .bande:is([data-c="orange"], [data-c="violet"]){background:repeating-linear-gradient(180deg, var(--t, #000) 0 4px, transparent 4px 7px) !important;}
+html.nb-trames .bande:is([data-c="vert"], [data-c="rose"]){background:radial-gradient(circle, var(--t, #000) 1.6px, transparent 2px) center top / 5px 5px !important;}
+html.nb-trames .bande:is([data-c="menthe"], [data-c="indigo"]){background:linear-gradient(90deg, var(--t, #000) 0 1.5px, transparent 1.5px 3.5px, var(--t, #000) 3.5px) !important;}
+html.nb-trames .bande:is([data-c="cyan"], [data-c="brun"]){background:repeating-linear-gradient(45deg, var(--t, #000) 0 1.5px, #fff 1.5px 3.5px) !important; box-shadow:inset 0 0 0 1px var(--t, #000);}
+html.nb-trames .bande:is([data-c="bleu"], [data-c="gris"]){background-color:#888 !important;}
+
+/* ---------- étiquettes ----------
+ * Aucun aplat. Week-end et férié : lettre du jour en gras, trait noir sous
+ * le dimanche. Aujourd'hui : cadre noir. Fond de jour : un symbole par
+ * couleur après la lettre du jour. Bandes : 8 px, noires, libellé en blanc
+ * à la verticale (.nb-etiquette, une par segment) ; sans libellé, hachurées.
+ */
+html.nb-etiquettes :is(.ferie, .J_S, .J_D){background-color:transparent;}
+html.nb-etiquettes :is(.ferie, .J_S, .J_D) .nom_jour{font-weight:bold;}
+html.nb-etiquettes .J_D .infos_jour{border-bottom:1.5px solid #000;}
+html.nb-etiquettes .today{box-shadow:inset 0 0 0 2px #000;}
+
+html.nb-etiquettes .jour[data-c]::after{
+	position:absolute;
+	left:42px;
+	top:50%;
+	transform:translateY(-50%);
+	z-index:1;
+	font-size:12px;
+	line-height:1;
+	color:#000;
+}
+html.nb-etiquettes .jour[data-c="rouge"]::after  {content:"●";}
+html.nb-etiquettes .jour[data-c="orange"]::after {content:"▲";}
+html.nb-etiquettes .jour[data-c="jaune"]::after  {content:"★";}
+html.nb-etiquettes .jour[data-c="vert"]::after   {content:"■";}
+html.nb-etiquettes .jour[data-c="menthe"]::after {content:"◆";}
+html.nb-etiquettes .jour[data-c="cyan"]::after   {content:"✚";}
+html.nb-etiquettes .jour[data-c="ciel"]::after   {content:"○";}
+html.nb-etiquettes .jour[data-c="bleu"]::after   {content:"□";}
+html.nb-etiquettes .jour[data-c="indigo"]::after {content:"△";}
+html.nb-etiquettes .jour[data-c="violet"]::after {content:"◇";}
+html.nb-etiquettes .jour[data-c="rose"]::after   {content:"♥";}
+html.nb-etiquettes .jour[data-c="brun"]::after   {content:"✱";}
+html.nb-etiquettes .jour[data-c="gris"]::after   {content:"◐";}
+
+html.nb-etiquettes .bande{width:8px; background-color:#000 !important;}
+html.nb-etiquettes .bande.sans-libelle{background:repeating-linear-gradient(45deg, #000 0 1.5px, #fff 1.5px 3.5px) !important; box-shadow:inset 0 0 0 1px #000;}
+html.nb-etiquettes :is(.bande, .nb-etiquette).rail-0{right:27px;}
+html.nb-etiquettes :is(.bande, .nb-etiquette).rail-1{right:18px;}
+html.nb-etiquettes :is(.bande, .nb-etiquette).rail-2{right:9px;}
+html.nb-etiquettes :is(.bande, .nb-etiquette).rail-3{right:0;}
+/* posée dans le premier jour du segment, s'étend sur --jours jours (lignes
+   de même hauteur) ; z-index 2 : au-dessus des bandes des jours suivants */
+.nb-etiquette{
+	position:absolute;
+	z-index:2;
+	top:0;
+	width:8px;
+	height:calc(var(--jours) * 100% - 3px);
+	box-sizing:border-box;
+	padding-top:1px;
+	overflow:hidden;
+	writing-mode:vertical-rl;
+	white-space:nowrap;
+	text-overflow:ellipsis;
+	font:bold 7px/8px arial, sans-serif;
+	color:#fff;
+	pointer-events:none;
+}
+.nb-etiquette.debut{
+	top:3px;
+	height:calc(var(--jours) * 100% - 6px);
+}
+
+/* ---------- gris et légende ----------
+ * Fond de jour : 3 niveaux de gris selon la clarté de la couleur d'origine,
+ * halo blanc sur le texte. Week-end et férié : gris presque blanc.
+ * Aujourd'hui : n° en négatif. Bandes : noir et gris alternés par rail,
+ * une lettre (.nb-lettre) en tête de chaque segment, légende en pied de page.
+ */
+html.nb-legende .jour{text-shadow:0 0 2px #fff, 0 0 2px #fff, 0 0 1px #fff;}
+html.nb-legende :is(.ferie, .J_S, .J_D){background-color:#f3f3f3;}
+html.nb-legende .today .numero_jour{background:#000; color:#fff; text-shadow:none;}
+
+html.nb-legende .jour.colore:is([data-c="jaune"], [data-c="vert"], [data-c="menthe"], [data-c="cyan"], [data-c="ciel"]){background-color:#dcdcdc;}
+html.nb-legende .jour.colore:is([data-c="orange"], [data-c="rose"], [data-c="bleu"], [data-c="brun"], [data-c="gris"]){background-color:#b4b4b4;}
+html.nb-legende .jour.colore:is([data-c="rouge"], [data-c="indigo"], [data-c="violet"]){background-color:#8a8a8a;}
+
+html.nb-legende .bande{background-color:#000 !important;}
+html.nb-legende .bande:is(.rail-1, .rail-3){background-color:#8a8a8a !important;}
+.nb-lettre{
+	position:absolute;
+	z-index:2;
+	top:1px;
+	width:9px;
+	height:10px;
+	border:1px solid #000;
+	border-radius:2px;
+	background:#fff;
+	font:bold 8px/10px arial, sans-serif;
+	text-align:center;
+	color:#000;
+	text-shadow:none;
+	pointer-events:none;
+}
+/* centrée sur le rail (5 px, voir periodes.css) */
+.nb-lettre.rail-0{right:18px;}
+.nb-lettre.rail-1{right:11px;}
+.nb-lettre.rail-2{right:4px;}
+.nb-lettre.rail-3{right:-3px;}
+
+html.nb-legende #legende-periodes:not(:empty){
+	display:flex;
+	flex-wrap:wrap;
+	gap:2px 14px;
+	margin-top:4px;
+	padding-top:3px;
+	border-top:1px solid #000;
+	font:10px arial, sans-serif;
+}
+#legende-periodes > span{
+	display:flex;
+	gap:4px;
+	align-items:baseline;
+}
+#legende-periodes .lettre{
+	width:11px;
+	border:1px solid #000;
+	border-radius:2px;
+	font-weight:bold;
+	text-align:center;
+}
+#legende-periodes .dates{color:#555;}
+@media print {
+	html.nb-legende body{grid-template-rows:auto minmax(0, 1fr) auto;}
+	html.nb-legende #legende-periodes:not(:empty){
+		margin-top:1.5mm;
+		font-size:8pt;
+	}
+}

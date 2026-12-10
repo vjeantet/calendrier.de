@@ -19,6 +19,7 @@ Navigateurs récents uniquement (le CSS utilise grid, `color-mix()`, `:is()`).
 - les personnalisations effectuées (textes, couleurs de jour, libellés de mois) sont enregistrées dans le localStorage du navigateur ; celles d'anciennes versions, stockées en cookie, y sont reprises au premier chargement
 - des périodes (bandes de couleur, 4 au plus par jour) se posent en glissant sur les numéros de jour ; elles sont enregistrées dans le localStorage du navigateur
 - une palette de commandes s'ouvre par Cmd+Maj+P (macOS) ou Ctrl+Maj+P ; elle permet d'exporter la configuration (textes, couleurs, libellés de mois, périodes, titre) dans un fichier JSON et de la réimporter, ce qui remplace les personnalisations en cours. Le format est décrit en tête de `public/static/js/calendrier.de/commandes.js`
+- trois rendus noir et blanc pour une imprimante laser monochrome, choisis dans la palette de commandes (« Impression noir et blanc : trames », « : étiquettes », « : gris et légende » ; retour par « Impression : couleur ») ; l'écran passe alors en niveaux de gris. Le choix est mémorisé dans le navigateur, il n'est ni exporté ni effacé par Réinitialiser. Les rendus sont décrits en tête de `public/static/js/calendrier.de/noir-et-blanc.js`
 - les urls sont simples et "jolies"
     - https://calendrier.sodadi.fr/2014/04 affiche les 6 mois de l'année 2014 a partir d'avril.
     - https://calendrier.sodadi.fr/Claire
@@ -41,7 +42,7 @@ La référence (`outils/captures/sortie/avant`) se génère sur le code de `mast
 
 Prérequis : Google Chrome, python3, poppler (`pdftoppm`), ImageMagick. La capture 1000x700 n'est pas zoomée : c'est la comparaison au pixel près de la mise en page écran. Les autres passent par la mise à l'échelle de `index.html` et bougent dès que la hauteur de la page change.
 
-Pour essayer le site tel quel depuis une tablette du réseau local, sans date figée ni données de test : `outils/captures/serveur.py 8000 --reseau`, puis `http://<ip du poste>:8000/`.
+Pour essayer le site tel quel, sans date figée ni données de test : `outils/captures/serveur.py 8000 --local`, puis `http://127.0.0.1:8000/`. Le localStorage est propre à cette adresse : pour y retrouver ses personnalisations, les exporter depuis le site en ligne puis les importer (palette de commandes). Depuis une tablette du réseau local : `--reseau` au lieu de `--local`, puis `http://<ip du poste>:8000/`.
 
 ## fonctionalités à implémenter, un jour.
 - télécharger au format pdf

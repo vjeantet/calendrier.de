@@ -191,9 +191,11 @@ function jourAppliquerCouleur(id, nom)
 	var hex = couleurHex(nom) ;
 	if (hex) {
 		el.style.setProperty('--couleur-jour', hex) ;
+		el.dataset.c = nom ; // rendus noir et blanc (noir-et-blanc.css)
 		el.classList.add('colore') ;
 	} else {
 		el.style.removeProperty('--couleur-jour') ;
+		delete el.dataset.c ;
 		el.classList.remove('colore') ;
 	}
 }

@@ -145,6 +145,7 @@ var Periodes = (function () {
 				var b = el('span', 'bande rail-' + rails[i] +
 					(j.cle === p.d ? ' debut' : '') + (j.cle === p.f ? ' fin' : ''));
 				b.style.backgroundColor = hex(p.c);
+				b.dataset.c = p.c; // rendus noir et blanc (noir-et-blanc.css)
 				b.dataset.periode = i;
 				b.title = (p.l ? p.l + ' · ' : '') + libPeriode(p);
 				j.el.appendChild(b);
@@ -481,7 +482,7 @@ var Periodes = (function () {
 		return periodes.map(function (p) { return { c: p.c, l: p.l, d: p.d, f: p.f }; });
 	}
 
-	return { init: init, effacer: effacer, lister: lister };
+	return { init: init, effacer: effacer, lister: lister, libelleDates: libPeriode };
 })();
 
 $(document).ready(Periodes.init);

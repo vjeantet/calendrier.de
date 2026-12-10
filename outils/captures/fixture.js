@@ -6,6 +6,7 @@
 // - localStorage vidé, puis rempli si l'URL contient "?annote" : textes,
 //   fonds de jour, libellés de mois (dont un vide) et périodes (dont un jour
 //   à 4 rails, une 5e « non affichée » et une coupure de mois).
+// - "nb=<mode>" dans l'URL : rendu noir et blanc (noir-et-blanc.js).
 (function () {
 	var MAINTENANT = new Date(2026, 2, 10, 12, 0, 0).getTime();
 	var D = Date;
@@ -27,6 +28,8 @@
 	});
 
 	localStorage.clear();
+	var nb = /[?&]nb=(\w+)/.exec(location.search);
+	if (nb) { localStorage.setItem('impression', nb[1]); }
 	if (location.search.indexOf('annote') < 0) { return; }
 
 	var donnees = {
