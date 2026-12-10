@@ -3,10 +3,13 @@
 existant, sinon index.html) et injecte fixture.js en tête de index.html
 (date figée, personnalisations de test). Écoute sur 127.0.0.1 uniquement.
 
-Avec --reseau : écoute sur toutes les interfaces et n'injecte rien, pour
-tester le site tel quel depuis un autre appareil du réseau local (iPad...).
+Avec --local : n'injecte rien, pour essayer le site tel quel sur ce poste
+(vraies personnalisations, import de configuration). Écoute sur 127.0.0.1.
 
-Usage : serveur.py <port> [--reseau]
+Avec --reseau : comme --local, mais écoute sur toutes les interfaces, pour
+tester depuis un autre appareil du réseau local (iPad...).
+
+Usage : serveur.py <port> [--local | --reseau]
 """
 import http.server
 import pathlib
@@ -18,6 +21,7 @@ RACINE = ICI.parents[1] / "public"
 
 
 RESEAU = "--reseau" in sys.argv[2:]
+FIXTURE = not RESEAU and "--local" not in sys.argv[2:]
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -29,7 +33,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if chemin != "/" and pathlib.Path(self.translate_path(chemin)).is_file():
             return super().do_GET()
         html = (RACINE / "index.html").read_text(encoding="utf-8")
-        if not RESEAU:
+        if FIXTURE:
             fixture = (ICI / "fixture.js").read_text(encoding="utf-8")
             html = html.replace("<head>", "<head>\n<script>" + fixture + "</script>", 1)
         corps = html.encode("utf-8")
