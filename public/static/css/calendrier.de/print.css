@@ -35,6 +35,7 @@ body {
 .actions,
 #palette-jour,
 #periode-pop,
+#palette-commandes,
 #periodes {display: none;}
 .jour.periode-sel {box-shadow: none;}
 

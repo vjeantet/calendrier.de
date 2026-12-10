@@ -1,0 +1,57 @@
+/* Palette de commandes (Cmd/Ctrl+Maj+P, commandes.js) : champ de recherche
+ * et liste, en haut au centre de la fenêtre. Même habillage sombre que les
+ * popovers (popovers.css) ; rattachée à <html>, hors du zoom de <body>.
+ */
+
+#palette-commandes{
+	position:fixed;
+	z-index:20;
+	top:12vh;
+	left:50%;
+	width:min(520px, calc(100vw - 24px));
+	transform:translateX(-50%);
+	overflow:hidden;
+	background:#2c2c2e;
+	border:1px solid rgba(255,255,255,.12);
+	border-radius:12px;
+	box-shadow:0 12px 32px rgba(0,0,0,.32);
+	font-family:system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	color:#e5e5ea;
+}
+#palette-commandes[hidden]{
+	display:none;
+}
+#palette-commandes input{
+	box-sizing:border-box;
+	width:100%;
+	padding:12px 14px;
+	border:0;
+	border-bottom:1px solid rgba(255,255,255,.12);
+	outline:none;
+	background:transparent;
+	font:inherit;
+	font-size:15px;
+	color:inherit;
+}
+#palette-commandes input::placeholder{
+	color:#8e8e93;
+}
+#palette-commandes ul{
+	margin:0;
+	padding:6px;
+	list-style:none;
+}
+#palette-commandes li{
+	padding:8px 10px;
+	border-radius:7px;
+	font-size:14px;
+	cursor:pointer;
+}
+#palette-commandes li[aria-selected="true"]{
+	background:#0a84ff;
+	color:#fff;
+}
+#palette-commandes li.vide{
+	color:#8e8e93;
+	cursor:default;
+}

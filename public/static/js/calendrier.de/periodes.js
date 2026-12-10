@@ -476,7 +476,12 @@ var Periodes = (function () {
 		changer();
 	}
 
-	return { init: init, effacer: effacer };
+	// copie des périodes enregistrées, tous semestres (export, commandes.js)
+	function lister() {
+		return periodes.map(function (p) { return { c: p.c, l: p.l, d: p.d, f: p.f }; });
+	}
+
+	return { init: init, effacer: effacer, lister: lister };
 })();
 
 $(document).ready(Periodes.init);
