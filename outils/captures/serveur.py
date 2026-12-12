@@ -43,6 +43,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(corps)
 
+    # Revalidation à chaque chargement (304 si inchangé) : sans en-tête de
+    # cache, le navigateur garde un CSS ou un JS modifié entre deux essais.
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
     def log_message(self, *args):
         pass
 
