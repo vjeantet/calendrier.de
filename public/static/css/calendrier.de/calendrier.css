@@ -84,27 +84,7 @@ body{
 	background:#f4f4f5;
 	color:#18181b;
 }
-.actions .reset{
-	display:inline-flex;
-	align-items:center;
-	gap:5px;
-	height:28px;
-	padding:0 11px;
-	border:0;
-	border-radius:999px;
-	background:none;
-	color:#71717a;
-	font:inherit;
-	font-size:12px;
-	cursor:pointer;
-	transition:background-color .15s, color .15s;
-}
-.actions .reset:hover{
-	background:#f4f4f5;
-	color:#3f3f46;
-}
-.nav-semestre a:focus-visible,
-.actions .reset:focus-visible{
+.nav-semestre a:focus-visible{
 	outline:2px solid #2563eb;
 	outline-offset:-2px;
 }

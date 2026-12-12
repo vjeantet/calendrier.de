@@ -4,7 +4,11 @@
 // une couleur. Tant que la barre de création est ouverte, toucher ou cliquer
 // un autre jour étend la sélection : c'est le geste des écrans tactiles, où
 // glisser fait défiler la page. La liste des périodes du semestre affiché
-// est éditable sous le calendrier ; elle n'est pas imprimée.
+// est éditable sous le calendrier ; elle n'est pas imprimée. La palette de
+// commandes la masque ou l'affiche ; ce choix est enregistré dans le
+// localStorage "periodesMasquees" (absent : affichée). Comme le rendu
+// d'impression, c'est une préférence d'affichage : ni exportée ni effacée
+// par Réinitialiser.
 //
 // La barre propose aussi le fond des jours sélectionnés (même réglage que la
 // palette du clic droit, absente au doigt).
@@ -26,6 +30,7 @@ var Periodes = (function () {
 	'use strict';
 
 	var CLE = 'jourbandes';
+	var CLE_MASQUEE = 'periodesMasquees';
 	var RAILS = 4;
 	var MOIS_COURT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
@@ -387,7 +392,19 @@ var Periodes = (function () {
 		panneau.appendChild(tete);
 		liste = el('ul');
 		panneau.appendChild(liste);
+		try { panneau.hidden = localStorage.getItem(CLE_MASQUEE) === '1'; } catch (e) {}
 		cal.parentNode.insertBefore(panneau, cal.nextSibling);
+		Commandes.ajouter(function () {
+			return (panneau.hidden ? 'Afficher' : 'Masquer') + ' la description des périodes';
+		}, basculerPanneau);
+	}
+
+	function basculerPanneau() {
+		panneau.hidden = !panneau.hidden;
+		try {
+			if (panneau.hidden) { localStorage.setItem(CLE_MASQUEE, '1'); }
+			else { localStorage.removeItem(CLE_MASQUEE); }
+		} catch (e) {}
 	}
 
 	function majListe() {

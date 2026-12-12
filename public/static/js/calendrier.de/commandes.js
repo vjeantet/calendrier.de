@@ -3,8 +3,9 @@
 // choisir, Entrée ou clic pour exécuter, Échap pour fermer.
 //
 // Commandes : exporter et importer la configuration du calendrier dans un
-// fichier JSON. Les autres modules ajoutent les leurs par Commandes.ajouter
-// (choix du rendu d'impression, noir-et-blanc.js).
+// fichier JSON, réinitialiser le calendrier. Les autres modules ajoutent les
+// leurs par Commandes.ajouter (choix du rendu d'impression, noir-et-blanc.js ;
+// liste des périodes, periodes.js).
 //
 // Format du fichier (version 1). Les dates sont au format ISO, découplées
 // des clés du localStorage (jjmmaaaa, mmaaaa, aaaammjj) :
@@ -34,7 +35,8 @@ var Commandes = (function () {
 
 	var COMMANDES = [
 		{ libelle: 'Exporter la configuration (JSON)', action: exporter },
-		{ libelle: 'Importer une configuration (JSON)', action: choisirFichier }
+		{ libelle: 'Importer une configuration (JSON)', action: choisirFichier },
+		{ libelle: 'Réinitialiser le calendrier', action: reinitialiser }
 	];
 
 	var pal, champ, liste, fichier;
@@ -182,6 +184,12 @@ var Commandes = (function () {
 		});
 	}
 
+	function reinitialiser() {
+		if (confirm('Effacer toutes les annotations, couleurs, noms de mois et périodes du calendrier ?')) {
+			jourDeleteCustomization();
+		}
+	}
+
 	// ---------- palette ----------
 
 	// minuscules sans accents, pour une recherche tolérante
@@ -268,7 +276,10 @@ var Commandes = (function () {
 	}
 
 	function filtrer() {
-		visibles = COMMANDES.filter(function (c) { return correspond(champ.value, c.libelle); });
+		// libellé recalculé à chaque ouverture : il peut dépendre de l'état
+		visibles = COMMANDES.map(function (c) {
+			return { libelle: typeof c.libelle === 'function' ? c.libelle() : c.libelle, action: c.action };
+		}).filter(function (c) { return correspond(champ.value, c.libelle); });
 		liste.innerHTML = '';
 		visibles.forEach(function (c, i) {
 			var li = document.createElement('li');
@@ -319,7 +330,8 @@ var Commandes = (function () {
 		c.action();
 	}
 
-	// commande d'un autre module (noir-et-blanc.js), à ajouter avant l'ouverture
+	// commande d'un autre module, à ajouter avant l'ouverture. libelle : une
+	// chaîne, ou une fonction qui le renvoie (bascule Afficher/Masquer)
 	function ajouter(libelle, action) { COMMANDES.push({ libelle: libelle, action: action }); }
 
 	return { init: creer, lireDonnees: lireDonnees, exporterDonnees: exporterDonnees, ajouter: ajouter };
