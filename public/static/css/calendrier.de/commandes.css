@@ -36,6 +36,13 @@
 #palette-commandes input::placeholder{
 	color:#8e8e93;
 }
+/* message d'un second choix (résumé d'un import) */
+#palette-commandes .info{
+	padding:10px 14px 0;
+	font-size:12px;
+	line-height:1.4;
+	color:#aeaeb2;
+}
 #palette-commandes ul{
 	margin:0;
 	padding:6px;

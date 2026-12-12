@@ -2,12 +2,15 @@
 // champ de recherche et la liste des commandes qui y répondent. Flèches pour
 // choisir, Entrée ou clic pour exécuter, Échap pour fermer.
 //
-// Commandes : exporter et importer la configuration du calendrier dans un
-// fichier JSON, réinitialiser le calendrier. Les autres modules ajoutent les
+// Une commande peut proposer un second choix dans la même palette (format
+// d'export, mode d'import) par Commandes.proposer.
+//
+// Commandes : exporter et importer le calendrier, en JSON ou en iCalendar
+// (ical.js), réinitialiser le calendrier. Les autres modules ajoutent les
 // leurs par Commandes.ajouter (choix du rendu d'impression, noir-et-blanc.js ;
 // liste des périodes, periodes.js).
 //
-// Format du fichier (version 1). Les dates sont au format ISO, découplées
+// Format du fichier JSON (version 1). Les dates sont au format ISO, découplées
 // des clés du localStorage (jjmmaaaa, mmaaaa, aaaammjj) :
 //   {
 //     "format": "calendrier.de",
@@ -23,10 +26,18 @@
 // COULEURS_JOUR (detailsjour.js). Un libellé de mois vide est un libellé
 // effacé, pas une absence de libellé.
 //
-// L'import remplace toutes les personnalisations (comme Réinitialiser puis
-// saisie), titre compris, puis recharge la page. Les entrées invalides du
-// fichier sont ignorées ; un fichier d'un autre format ou d'une version
-// ultérieure est refusé.
+// Import : le format se reconnaît au contenu (BEGIN:VCALENDAR, sinon JSON),
+// puis la palette demande le mode, et la page est rechargée :
+//   - Ajouter : les jours, libellés de mois et le titre présents dans le
+//     fichier remplacent les existants, texte et couleur d'un jour
+//     séparément ; les périodes s'ajoutent (periodes.js fusionne au
+//     chargement celles de même couleur et même libellé qui se touchent) ;
+//     un titre vide ou absent ne remplace pas le titre en cours ;
+//   - Remplacer : toutes les personnalisations sont effacées (comme
+//     Réinitialiser) puis remplacées par le fichier ; le titre aussi pour un
+//     JSON, jamais pour un iCalendar, qui n'en porte pas.
+// Les entrées invalides du fichier sont ignorées ; un JSON d'un autre format
+// ou d'une version ultérieure est refusé.
 var Commandes = (function () {
 	'use strict';
 
@@ -34,13 +45,13 @@ var Commandes = (function () {
 	var VERSION = 1;
 
 	var COMMANDES = [
-		{ libelle: 'Exporter la configuration (JSON)', action: exporter },
-		{ libelle: 'Importer une configuration (JSON)', action: choisirFichier },
+		{ libelle: 'Exporter (JSON ou iCalendar)', action: choisirExport },
+		{ libelle: 'Importer (JSON ou iCalendar)', action: choisirFichier },
 		{ libelle: 'Réinitialiser le calendrier', action: reinitialiser }
 	];
 
-	var pal, champ, liste, fichier;
-	var visibles = [], actif = 0, focusPrec = null;
+	var pal, champ, info, liste, fichier;
+	var source = COMMANDES, visibles = [], actif = 0, focusPrec = null;
 
 	// ---------- conversion entre le stockage et le fichier ----------
 
@@ -104,7 +115,7 @@ var Commandes = (function () {
 		if (typeof d.version !== 'number' || d.version > VERSION) {
 			throw new Error('Version de configuration non prise en charge : ' + d.version + '.');
 		}
-		var r = { titre: typeof d.titre === 'string' ? d.titre.trim() : '', jourdetails: {}, jourcouleurs: {}, moislibelles: {}, jourbandes: [] };
+		var r = { format: 'JSON', titre: typeof d.titre === 'string' ? d.titre.trim() : '', jourdetails: {}, jourcouleurs: {}, moislibelles: {}, jourbandes: [] };
 		if (objet(d.jours)) {
 			$.each(d.jours, function (iso, j) {
 				if (!RE_JOUR.test(iso) || !objet(j)) { return; }
@@ -133,12 +144,16 @@ var Commandes = (function () {
 		return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (j < 10 ? '0' : '') + j;
 	}
 
-	function exporter() {
-		var donnees = exporterDonnees();
-		// caractères interdits dans un nom de fichier sous Windows ou macOS
-		var titre = donnees.titre.replace(/[\\\/:*?"<>|\u0000-\u001f]+/g, '-').replace(/\s+/g, ' ');
-		var nom = 'calendrier' + (titre ? ' ' + titre : '') + ' ' + aujourdhui() + '.json';
-		var url = URL.createObjectURL(new Blob([JSON.stringify(donnees, null, 2) + '\n'], { type: 'application/json' }));
+	// nom de fichier : caractères interdits sous Windows ou macOS remplacés
+	function nomFichier(titre, extension) {
+		titre = titre.replace(/[\\\/:*?"<>|\u0000-\u001f]+/g, '-').replace(/\s+/g, ' ');
+		return 'calendrier' + (titre ? ' ' + titre : '') + ' ' + aujourdhui() + '.' + extension;
+	}
+
+	// Le téléchargement exige un geste de l'utilisateur : appelé depuis
+	// l'Entrée ou le clic qui exécute le choix.
+	function telecharger(nom, contenu, type) {
+		var url = URL.createObjectURL(new Blob([contenu], { type: type }));
 		var a = document.createElement('a');
 		a.href = url;
 		a.download = nom;
@@ -146,6 +161,27 @@ var Commandes = (function () {
 		a.click();
 		a.remove();
 		setTimeout(function () { URL.revokeObjectURL(url); }, 0);
+	}
+
+	function choisirExport() {
+		proposer('Format du fichier à exporter', [
+			{ libelle: 'JSON : tout le calendrier, réimportable à l\'identique', action: exporterJSON },
+			{ libelle: 'iCalendar (.ics) : jours annotés et périodes, pour un agenda', action: exporterICal }
+		]);
+	}
+
+	function exporterJSON() {
+		var donnees = exporterDonnees();
+		telecharger(nomFichier(donnees.titre, 'json'), JSON.stringify(donnees, null, 2) + '\n', 'application/json');
+	}
+
+	function exporterICal() {
+		var jours = {};
+		$.each(jourdetailList, function (id, texte) {
+			if (/^\d{8}$/.test(id) && !blanc(texte)) { jours[id] = texte; }
+		});
+		var titre = document.getElementById('titre').textContent.trim();
+		telecharger(nomFichier(titre, 'ics'), ICal.ecrire(jours, jourCouleurList, Periodes.lister(), titre), 'text/calendar');
 	}
 
 	// Le sélecteur de fichier exige un geste de l'utilisateur : appelé
@@ -158,30 +194,49 @@ var Commandes = (function () {
 	function importer(f) {
 		f.text().then(function (texte) {
 			var r;
-			try { r = lireDonnees(texte); } catch (e) { alert(e.message); return; }
-			var nbJours = Object.keys($.extend({}, r.jourdetails, r.jourcouleurs)).length;
-			var resume = nbJours + ' jour(s) annoté(s) ou colorié(s), ' +
-				Object.keys(r.moislibelles).length + ' libellé(s) de mois, ' +
-				r.jourbandes.length + ' période(s)' + (r.titre ? ', titre « ' + r.titre + ' »' : ', sans titre');
-			if (!confirm('Remplacer toutes les annotations, couleurs, noms de mois, périodes et le titre par ceux de « ' + f.name + ' » ?\n\n' + resume)) { return; }
 			try {
-				['jourdetails', 'jourcouleurs', 'moislibelles', 'jourbandes'].forEach(function (cle) {
-					if ($.isEmptyObject(r[cle])) { localStorage.removeItem(cle); }
-					else { localStorage.setItem(cle, JSON.stringify(r[cle])); }
-				});
-			} catch (e) {
-				alert("Import impossible : le stockage local du navigateur n'est pas disponible.");
-				return;
-			}
-			// le titre vit dans l'URL : l'événement input la met à jour
-			// (calendrier.js), le rechargement relit ensuite le stockage
-			var titre = document.getElementById('titre');
-			titre.textContent = r.titre;
-			titre.dispatchEvent(new Event('input'));
-			location.reload();
+				if (ICal.estICal(texte)) { r = ICal.lire(texte); r.format = 'iCalendar'; }
+				else { r = lireDonnees(texte); }
+			} catch (e) { alert(e.message); return; }
+			var nbJours = Object.keys($.extend({}, r.jourdetails, r.jourcouleurs)).length;
+			var resume = '« ' + f.name + ' » (' + r.format + ') : ' + nbJours + ' jour(s) annoté(s) ou colorié(s), ' +
+				Object.keys(r.moislibelles).length + ' libellé(s) de mois, ' + r.jourbandes.length + ' période(s)' +
+				(r.titre === null ? '' : r.titre ? ', titre « ' + r.titre + ' »' : ', sans titre') +
+				(r.ignores ? ' ; ' + r.ignores + ' événement(s) ignoré(s) (récurrents ou mal datés)' : '') + '.';
+			proposer(resume, [
+				{ libelle: 'Ajouter au calendrier (les jours en commun sont remplacés)', action: function () { appliquer(r, true); } },
+				{ libelle: 'Remplacer tout le calendrier', action: function () { appliquer(r, false); } }
+			]);
 		}, function () {
 			alert('Lecture du fichier impossible.');
 		});
+	}
+
+	// ajout : fusion avec l'existant (voir l'en-tête), sinon remplacement
+	function appliquer(r, ajout) {
+		var donnees = {
+			jourdetails: ajout ? $.extend({}, jourdetailList, r.jourdetails) : r.jourdetails,
+			jourcouleurs: ajout ? $.extend({}, jourCouleurList, r.jourcouleurs) : r.jourcouleurs,
+			moislibelles: ajout ? $.extend({}, moisLibelleList, r.moislibelles) : r.moislibelles,
+			jourbandes: ajout ? Periodes.lister().concat(r.jourbandes) : r.jourbandes
+		};
+		try {
+			$.each(donnees, function (cle, v) {
+				if ($.isEmptyObject(v)) { localStorage.removeItem(cle); }
+				else { localStorage.setItem(cle, JSON.stringify(v)); }
+			});
+		} catch (e) {
+			alert("Import impossible : le stockage local du navigateur n'est pas disponible.");
+			return;
+		}
+		// le titre vit dans l'URL : l'événement input la met à jour
+		// (calendrier.js), le rechargement relit ensuite le stockage
+		if (r.titre !== null && (r.titre || !ajout)) {
+			var titre = document.getElementById('titre');
+			titre.textContent = r.titre;
+			titre.dispatchEvent(new Event('input'));
+		}
+		location.reload();
 	}
 
 	function reinitialiser() {
@@ -222,14 +277,18 @@ var Commandes = (function () {
 		liste = document.createElement('ul');
 		liste.id = 'palette-commandes-liste';
 		liste.setAttribute('role', 'listbox');
+		info = document.createElement('div');
+		info.className = 'info';
+		info.hidden = true;
 		pal.appendChild(champ);
+		pal.appendChild(info);
 		pal.appendChild(liste);
 		// rattachée à <html> comme les autres popovers : hors du zoom de <body>
 		document.documentElement.appendChild(pal);
 
 		fichier = document.createElement('input');
 		fichier.type = 'file';
-		fichier.accept = '.json,application/json';
+		fichier.accept = '.json,.ics,application/json,text/calendar';
 		fichier.hidden = true;
 		fichier.addEventListener('change', function () {
 			if (fichier.files.length) { importer(fichier.files[0]); }
@@ -277,7 +336,7 @@ var Commandes = (function () {
 
 	function filtrer() {
 		// libellé recalculé à chaque ouverture : il peut dépendre de l'état
-		visibles = COMMANDES.map(function (c) {
+		visibles = source.map(function (c) {
 			return { libelle: typeof c.libelle === 'function' ? c.libelle() : c.libelle, action: c.action };
 		}).filter(function (c) { return correspond(champ.value, c.libelle); });
 		liste.innerHTML = '';
@@ -307,7 +366,12 @@ var Commandes = (function () {
 		else { champ.removeAttribute('aria-activedescendant'); }
 	}
 
-	function ouvrir() {
+	// choix : liste proposée à la place des commandes, avec un message
+	function ouvrir(choix, message) {
+		source = choix || COMMANDES;
+		info.textContent = message || '';
+		info.hidden = !message;
+		champ.placeholder = choix ? 'Choisir' : 'Rechercher une commande';
 		focusPrec = document.activeElement;
 		champ.value = '';
 		filtrer();
@@ -330,11 +394,20 @@ var Commandes = (function () {
 		c.action();
 	}
 
+	// Second choix d'une commande : la palette rouvre sur ces choix
+	// ({ libelle, action }), Échap annule. Après un sélecteur de fichier, la
+	// fenêtre peut ne pas avoir encore retrouvé le focus : la palette se
+	// fermerait aussitôt (blur), on attend donc qu'elle le retrouve.
+	function proposer(message, choix) {
+		if (document.hasFocus()) { ouvrir(choix, message); return; }
+		window.addEventListener('focus', function () { ouvrir(choix, message); }, { once: true });
+	}
+
 	// commande d'un autre module, à ajouter avant l'ouverture. libelle : une
 	// chaîne, ou une fonction qui le renvoie (bascule Afficher/Masquer)
 	function ajouter(libelle, action) { COMMANDES.push({ libelle: libelle, action: action }); }
 
-	return { init: creer, lireDonnees: lireDonnees, exporterDonnees: exporterDonnees, ajouter: ajouter };
+	return { init: creer, lireDonnees: lireDonnees, exporterDonnees: exporterDonnees, ajouter: ajouter, proposer: proposer };
 })();
 
 $(document).ready(Commandes.init);
