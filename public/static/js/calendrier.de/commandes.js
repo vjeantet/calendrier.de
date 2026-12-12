@@ -3,10 +3,11 @@
 // choisir, Entrée ou clic pour exécuter, Échap pour fermer.
 //
 // Une commande peut proposer un second choix dans la même palette (format
-// d'export, mode d'import) par Commandes.proposer.
+// d'export, mode d'import) par Commandes.proposer, ou demander une saisie
+// (titre) par Commandes.saisir.
 //
 // Commandes : exporter et importer le calendrier, en JSON ou en iCalendar
-// (ical.js), réinitialiser le calendrier. Les autres modules ajoutent les
+// (ical.js), définir le titre, réinitialiser le calendrier. Les autres modules ajoutent les
 // leurs par Commandes.ajouter (choix du rendu d'impression, noir-et-blanc.js ;
 // liste des périodes, periodes.js).
 //
@@ -47,11 +48,13 @@ var Commandes = (function () {
 	var COMMANDES = [
 		{ libelle: 'Exporter (JSON ou iCalendar)', action: choisirExport },
 		{ libelle: 'Importer (JSON ou iCalendar)', action: choisirFichier },
+		{ libelle: 'Définir le titre', action: definirTitre },
 		{ libelle: 'Réinitialiser le calendrier', action: reinitialiser }
 	];
 
 	var pal, champ, entete, liste, fichier;
 	var source = COMMANDES, visibles = [], actif = 0, focusPrec = null;
+	var saisie = null; // fonction de validation tant qu'une saisie est ouverte
 
 	// ---------- conversion entre le stockage et le fichier ----------
 
@@ -235,14 +238,25 @@ var Commandes = (function () {
 			alert("Import impossible : le stockage local du navigateur n'est pas disponible.");
 			return;
 		}
-		// le titre vit dans l'URL : l'événement input la met à jour
-		// (calendrier.js), le rechargement relit ensuite le stockage
-		if (r.titre !== null && (r.titre || !ajout)) {
-			var titre = document.getElementById('titre');
-			titre.textContent = r.titre;
-			titre.dispatchEvent(new Event('input'));
-		}
+		// le rechargement relit ensuite le stockage, et le titre dans l'URL
+		if (r.titre !== null && (r.titre || !ajout)) { poserTitre(r.titre); }
 		location.reload();
+	}
+
+	// Le titre vit dans l'URL : l'événement input la met à jour, ainsi que
+	// les liens vers les semestres voisins (calendrier.js).
+	function poserTitre(t) {
+		var titre = document.getElementById('titre');
+		titre.textContent = t.trim();
+		titre.dispatchEvent(new Event('input'));
+	}
+
+	function definirTitre() {
+		saisir({
+			titre: 'Définir le titre',
+			detail: 'Repris dans l\'adresse de la page ; laissé vide, il est retiré',
+			indication: 'Titre du calendrier'
+		}, document.getElementById('titre').textContent.trim(), poserTitre);
 	}
 
 	function reinitialiser() {
@@ -306,7 +320,14 @@ var Commandes = (function () {
 
 		champ.addEventListener('input', filtrer);
 		champ.addEventListener('keydown', function (e) {
-			if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+			if (saisie && e.key === 'Enter') {
+				e.preventDefault();
+				var valider = saisie, valeur = champ.value;
+				fermer(true);
+				valider(valeur);
+			} else if (saisie && e.key !== 'Escape') {
+				return; // flèches : déplacement dans le texte saisi
+			} else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
 				e.preventDefault();
 				if (visibles.length) { activer((actif + (e.key === 'ArrowDown' ? 1 : -1) + visibles.length) % visibles.length); }
 			} else if (e.key === 'Enter') {
@@ -344,6 +365,7 @@ var Commandes = (function () {
 	}
 
 	function filtrer() {
+		if (saisie) { return; }
 		// libellé recalculé à chaque ouverture : il peut dépendre de l'état
 		visibles = source.map(function (c) {
 			return { libelle: typeof c.libelle === 'function' ? c.libelle() : c.libelle, detail: c.detail, action: c.action };
@@ -384,6 +406,10 @@ var Commandes = (function () {
 	// { titre, detail }
 	function ouvrir(choix, tete) {
 		source = choix || COMMANDES;
+		saisie = null;
+		pal.classList.remove('saisie');
+		liste.hidden = false;
+		champ.placeholder = 'Rechercher une commande';
 		pal.classList.toggle('choix', !!choix);
 		entete.hidden = !choix;
 		entete.firstChild.textContent = choix ? tete.titre : '';
@@ -400,6 +426,7 @@ var Commandes = (function () {
 	function fermer(rendreFocus) {
 		if (pal.hidden) { return; }
 		pal.hidden = true;
+		saisie = null;
 		if (rendreFocus && focusPrec && focusPrec.focus) { focusPrec.focus({ preventScroll: true }); }
 		focusPrec = null;
 	}
@@ -413,19 +440,39 @@ var Commandes = (function () {
 
 	// Second choix d'une commande : la palette rouvre sur ces choix
 	// ({ libelle, detail facultatif, action }) sous un en-tête { titre,
-	// detail facultatif }, sans champ de recherche ; Échap annule. Après un sélecteur de fichier, la
-	// fenêtre peut ne pas avoir encore retrouvé le focus : la palette se
-	// fermerait aussitôt (blur), on attend donc qu'elle le retrouve.
+	// detail facultatif }, sans champ de recherche ; Échap annule. Après un
+	// sélecteur de fichier, la fenêtre peut ne pas avoir encore retrouvé le
+	// focus : la palette se fermerait aussitôt (blur), on attend donc qu'elle
+	// le retrouve.
 	function proposer(tete, choix) {
 		if (document.hasFocus()) { ouvrir(choix, tete); return; }
 		window.addEventListener('focus', function () { ouvrir(choix, tete); }, { once: true });
+	}
+
+	// Saisie d'une valeur : sous l'en-tête { titre, detail, indication
+	// (texte indicatif du champ) }, le champ part de "valeur" ; Entrée appelle
+	// valider(texte saisi), Échap annule.
+	function saisir(tete, valeur, valider) {
+		ouvrir(null);
+		saisie = valider;
+		pal.classList.add('saisie');
+		entete.hidden = false;
+		entete.firstChild.textContent = tete.titre;
+		entete.lastChild.textContent = tete.detail || '';
+		champ.setAttribute('aria-label', tete.titre);
+		champ.removeAttribute('aria-activedescendant');
+		champ.placeholder = tete.indication || '';
+		champ.value = valeur;
+		liste.hidden = true;
+		visibles = [];
+		champ.select();
 	}
 
 	// commande d'un autre module, à ajouter avant l'ouverture. libelle : une
 	// chaîne, ou une fonction qui le renvoie (bascule Afficher/Masquer)
 	function ajouter(libelle, action) { COMMANDES.push({ libelle: libelle, action: action }); }
 
-	return { init: creer, lireDonnees: lireDonnees, exporterDonnees: exporterDonnees, ajouter: ajouter, proposer: proposer };
+	return { init: creer, lireDonnees: lireDonnees, exporterDonnees: exporterDonnees, ajouter: ajouter, proposer: proposer, saisir: saisir };
 })();
 
 $(document).ready(Commandes.init);

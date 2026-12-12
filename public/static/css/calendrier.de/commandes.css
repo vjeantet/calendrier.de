@@ -61,6 +61,10 @@
 	opacity:0;
 	pointer-events:none;
 }
+/* saisie (Commandes.saisir) : en-tête puis champ, sans liste */
+#palette-commandes.saisie input{
+	border-bottom:0;
+}
 #palette-commandes li .detail{
 	display:block;
 	margin-top:2px;
