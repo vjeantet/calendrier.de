@@ -49,7 +49,7 @@ var Commandes = (function () {
 		{ libelle: 'Exporter (JSON ou iCalendar)', action: choisirExport },
 		{ libelle: 'Importer (JSON ou iCalendar)', action: choisirFichier },
 		{ libelle: 'Définir le titre', action: definirTitre },
-		{ libelle: 'Réinitialiser le calendrier', action: reinitialiser }
+		{ libelle: 'Réinitialiser le calendrier', action: reinitialiser, danger: true }
 	];
 
 	var pal, champ, entete, liste, fichier;
@@ -368,7 +368,7 @@ var Commandes = (function () {
 		if (saisie) { return; }
 		// libellé recalculé à chaque ouverture : il peut dépendre de l'état
 		visibles = source.map(function (c) {
-			return { libelle: typeof c.libelle === 'function' ? c.libelle() : c.libelle, detail: c.detail, action: c.action };
+			return { libelle: typeof c.libelle === 'function' ? c.libelle() : c.libelle, detail: c.detail, danger: c.danger, action: c.action };
 		}).filter(function (c) { return correspond(champ.value, c.libelle); });
 		liste.innerHTML = '';
 		visibles.forEach(function (c, i) {
@@ -376,6 +376,7 @@ var Commandes = (function () {
 			li.id = 'palette-commandes-' + i;
 			li.setAttribute('role', 'option');
 			li.dataset.index = i;
+			if (c.danger) { li.className = 'danger'; } // action destructive : surlignée en rouge
 			li.appendChild(document.createElement('span')).textContent = c.libelle;
 			if (c.detail) {
 				var d = li.appendChild(document.createElement('span'));

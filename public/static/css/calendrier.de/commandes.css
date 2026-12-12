@@ -89,6 +89,10 @@
 	background:#0a84ff;
 	color:#fff;
 }
+/* action destructive (danger dans commandes.js) */
+#palette-commandes li.danger[aria-selected="true"]{
+	background:#ff453a;
+}
 #palette-commandes li.vide{
 	color:#8e8e93;
 	cursor:default;
