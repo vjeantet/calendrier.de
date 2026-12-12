@@ -23,11 +23,12 @@ var NoirEtBlanc = (function () {
 	'use strict';
 
 	var CLE = 'impression';
+	var t = Langue.t;
 	var MODES = [
-		{ cle: '', libelle: 'Impression : couleur' },
-		{ cle: 'trames', libelle: 'Impression noir et blanc : trames' },
-		{ cle: 'etiquettes', libelle: 'Impression noir et blanc : étiquettes' },
-		{ cle: 'legende', libelle: 'Impression noir et blanc : gris et légende' }
+		{ cle: '', libelle: t('Impression : couleur', 'Print: color') },
+		{ cle: 'trames', libelle: t('Impression noir et blanc : trames', 'Black and white print: patterns') },
+		{ cle: 'etiquettes', libelle: t('Impression noir et blanc : étiquettes', 'Black and white print: labels') },
+		{ cle: 'legende', libelle: t('Impression noir et blanc : gris et légende', 'Black and white print: greys and legend') }
 	];
 
 	var mode = lire();
@@ -101,7 +102,7 @@ var NoirEtBlanc = (function () {
 			ordre.forEach(function (i) {
 				var p = periodes[i], li = document.createElement('span');
 				li.appendChild(span('lettre', lettres[i]));
-				li.appendChild(span('libelle', p.l || '(sans libellé)'));
+				li.appendChild(span('libelle', p.l || t('(sans libellé)', '(no label)')));
 				li.appendChild(span('dates', Periodes.libelleDates(p)));
 				legende.appendChild(li);
 			});

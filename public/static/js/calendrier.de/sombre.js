@@ -10,10 +10,11 @@ var Sombre = (function () {
 	'use strict';
 
 	var CLE = 'affichage';
+	var t = Langue.t;
 	var MODES = [
-		{ cle: '', libelle: 'Affichage : automatique (selon le système)' },
-		{ cle: 'clair', libelle: 'Affichage : clair' },
-		{ cle: 'sombre', libelle: 'Affichage : sombre' }
+		{ cle: '', libelle: t('Affichage : automatique (selon le système)', 'Display: automatic (system setting)') },
+		{ cle: 'clair', libelle: t('Affichage : clair', 'Display: light') },
+		{ cle: 'sombre', libelle: t('Affichage : sombre', 'Display: dark') }
 	];
 	var systeme = window.matchMedia('(prefers-color-scheme: dark)');
 

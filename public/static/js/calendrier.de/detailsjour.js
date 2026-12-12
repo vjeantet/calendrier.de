@@ -13,6 +13,18 @@ var COULEURS_JOUR = [
 	['gris', '#8E8E93']
 ] ;
 
+// Nom affiché d'une couleur (infobulle des pastilles) ; null ou '' : aucune.
+var NOMS_COULEURS_EN = {
+	rouge: 'red', orange: 'orange', jaune: 'yellow', vert: 'green', menthe: 'mint',
+	cyan: 'cyan', ciel: 'sky', bleu: 'blue', indigo: 'indigo', violet: 'purple',
+	rose: 'pink', brun: 'brown', gris: 'gray'
+} ;
+function nomCouleur(cle)
+{
+	if (!cle) { return Langue.t('Aucune couleur', 'No color') ; }
+	return Langue.t(cle, NOMS_COULEURS_EN[cle] || cle) ;
+}
+
 $( document ).ready(function() {
 	jourdetailList = storageGetJSON('jourdetails')
 	jourSetCustomization(jourdetailList) ;
@@ -215,7 +227,7 @@ function paletteInit()
 	var pal = document.createElement('div') ;
 	pal.id = 'palette-jour' ;
 	pal.setAttribute('role', 'dialog') ;
-	pal.setAttribute('aria-label', 'Couleur du jour') ;
+	pal.setAttribute('aria-label', Langue.t('Couleur du jour', 'Day color')) ;
 	pal.hidden = true ;
 	var choix = [['', null]].concat(COULEURS_JOUR) ;
 	for (var i = 0; i < choix.length; i++) {
@@ -223,7 +235,7 @@ function paletteInit()
 		b.type = 'button' ;
 		b.className = 'pastille' + (choix[i][0] ? '' : ' aucune') ;
 		b.dataset.couleur = choix[i][0] ;
-		b.title = choix[i][0] || 'Aucune couleur' ;
+		b.title = nomCouleur(choix[i][0]) ;
 		if (choix[i][1]) { b.style.backgroundColor = choix[i][1] ; }
 		pal.appendChild(b) ;
 	}

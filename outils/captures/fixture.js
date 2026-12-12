@@ -9,6 +9,8 @@
 // - "nb=<mode>" dans l'URL : rendu noir et blanc (noir-et-blanc.js).
 // - "affichage=<mode>" dans l'URL : clair ou sombre (sombre.js) ; sinon
 //   automatique, clair en headless.
+// - "langue=en" dans l'URL : interface en anglais (langue.js) ; sinon
+//   français, quelle que soit la langue du Chrome de capture.
 (function () {
 	var MAINTENANT = new Date(2026, 2, 10, 12, 0, 0).getTime();
 	var D = Date;
@@ -34,6 +36,8 @@
 	if (nb) { localStorage.setItem('impression', nb[1]); }
 	var affichage = /[?&]affichage=(\w+)/.exec(location.search);
 	if (affichage) { localStorage.setItem('affichage', affichage[1]); }
+	var langue = /[?&]langue=(\w+)/.exec(location.search);
+	localStorage.setItem('langue', langue ? langue[1] : 'fr');
 	if (location.search.indexOf('annote') < 0) { return; }
 
 	var donnees = {

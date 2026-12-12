@@ -32,7 +32,9 @@ var Periodes = (function () {
 	var CLE = 'jourbandes';
 	var CLE_MASQUEE = 'periodesMasquees';
 	var RAILS = 4;
-	var MOIS_COURT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+	var t = Langue.t;
+	var MOIS_COURT = t(['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'],
+		['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']);
 
 	var periodes = [];  // { c, l, d, f }
 	var rails = [];     // rail de periodes[i], -1 si aucun n'est libre
@@ -247,7 +249,7 @@ var Periodes = (function () {
 		var g = el('div', 'grille');
 		(aucune ? [[null, null]] : []).concat(COULEURS_JOUR).forEach(function (c) {
 			var b = bouton(c[0] ? 'pastille' : 'pastille aucune');
-			b.title = c[0] || 'Aucune couleur';
+			b.title = nomCouleur(c[0]);
 			b.dataset.couleur = c[0] || '';
 			if (c[1]) { b.style.backgroundColor = c[1]; }
 			b.setAttribute('aria-pressed', c[0] === actuelle ? 'true' : 'false');
@@ -270,18 +272,21 @@ var Periodes = (function () {
 		$(cal).find('.periode-sel').removeClass('periode-sel');
 	}
 
-	function titreSel() { return libPeriode(sel) + ' · ' + duree(sel) + ' j'; }
+	function titreSel() {
+		var n = duree(sel);
+		return libPeriode(sel) + ' · ' + n + t(' j', n > 1 ? ' days' : ' day');
+	}
 
 	function ouvrirBarre(ancrage) {
 		var box = el('div');
 		var titre = el('div', 'titre', titreSel());
 		box.appendChild(titre);
-		box.appendChild(el('div', 'aide', 'Touchez ou cliquez un autre jour pour étendre.'));
+		box.appendChild(el('div', 'aide', t('Touchez ou cliquez un autre jour pour étendre.', 'Tap or click another day to extend.')));
 		var input = el('input', 'libelle');
 		input.type = 'text';
-		input.placeholder = 'Libellé (facultatif)';
-		input.setAttribute('aria-label', 'Libellé de la période');
-		box.appendChild(el('div', 'section', 'Bande'));
+		input.placeholder = t('Libellé (facultatif)', 'Label (optional)');
+		input.setAttribute('aria-label', t('Libellé de la période', 'Period label'));
+		box.appendChild(el('div', 'section', t('Bande', 'Band')));
 		box.appendChild(input);
 		// la couleur cochée est celle qu'applique Entrée
 		var bandes = grille(couleurPrec, creer);
@@ -305,7 +310,7 @@ var Periodes = (function () {
 		input.addEventListener('keydown', function (e) {
 			if (e.key === 'Enter') { e.preventDefault(); creer(couleurPrec); }
 		});
-		ouvrir(box, ancrage, 'Nouvelle période', effacerSel, true);
+		ouvrir(box, ancrage, t('Nouvelle période', 'New period'), effacerSel, true);
 		barre = { titre: titre, titreFond: titreFond, fond: fond };
 		majFond();
 		if (!tactile) { input.focus({ preventScroll: true }); }
@@ -324,7 +329,9 @@ var Periodes = (function () {
 	// coche la couleur de fond commune à tous les jours sélectionnés, s'il y en a une
 	function majFond() {
 		var js = joursSel();
-		barre.titreFond.textContent = js.length > 1 ? 'Fond des ' + js.length + ' jours' : 'Fond du jour';
+		barre.titreFond.textContent = js.length > 1
+			? t('Fond des ' + js.length + ' jours', 'Background of the ' + js.length + ' days')
+			: t('Fond du jour', 'Day background');
 		var communs = js.map(function (j) { return jourCouleurList[j.el.id.slice(2)] || ''; });
 		var commun = communs.every(function (c) { return c === communs[0]; }) ? communs[0] : null;
 		$(barre.fond).children().each(function () {
@@ -387,15 +394,18 @@ var Periodes = (function () {
 		panneau = el('div');
 		panneau.id = 'periodes';
 		var tete = el('div', 'tete');
-		tete.appendChild(el('span', 'titre', 'Périodes'));
-		tete.appendChild(el('span', 'aide', 'Glisser sur les numéros de jour, ou toucher le premier puis le dernier jour, pour ajouter une période.'));
+		tete.appendChild(el('span', 'titre', t('Périodes', 'Periods')));
+		tete.appendChild(el('span', 'aide', t('Glisser sur les numéros de jour, ou toucher le premier puis le dernier jour, pour ajouter une période.',
+			'Drag over the day numbers, or tap the first then the last day, to add a period.')));
 		panneau.appendChild(tete);
 		liste = el('ul');
 		panneau.appendChild(liste);
 		try { panneau.hidden = localStorage.getItem(CLE_MASQUEE) === '1'; } catch (e) {}
 		cal.parentNode.insertBefore(panneau, cal.nextSibling);
 		Commandes.ajouter(function () {
-			return (panneau.hidden ? 'Afficher' : 'Masquer') + ' la description des périodes';
+			return panneau.hidden
+				? t('Afficher la description des périodes', 'Show period descriptions')
+				: t('Masquer la description des périodes', 'Hide period descriptions');
 		}, basculerPanneau);
 	}
 
@@ -423,30 +433,30 @@ var Periodes = (function () {
 
 			var sw = bouton('couleur');
 			sw.style.backgroundColor = hex(p.c);
-			sw.title = 'Couleur';
-			sw.setAttribute('aria-label', 'Couleur');
+			sw.title = t('Couleur', 'Color');
+			sw.setAttribute('aria-label', t('Couleur', 'Color'));
 			sw.addEventListener('click', function () {
-				ouvrir(grille(p.c, function (c) { p.c = c; fermer(); changer(); }), sw, 'Couleur de la période');
+				ouvrir(grille(p.c, function (c) { p.c = c; fermer(); changer(); }), sw, t('Couleur de la période', 'Period color'));
 			});
 
 			var lib = el('input', 'libelle');
 			lib.type = 'text';
 			lib.value = p.l;
-			lib.placeholder = 'Sans libellé';
-			lib.setAttribute('aria-label', 'Libellé');
+			lib.placeholder = t('Sans libellé', 'No label');
+			lib.setAttribute('aria-label', t('Libellé', 'Label'));
 			lib.addEventListener('input', function () { p.l = lib.value; enregistrer(); });
 			lib.addEventListener('change', function () { p.l = lib.value.trim(); enregistrer(); dessiner(); });
 			lib.addEventListener('keydown', function (e) { if (e.key === 'Enter') { lib.blur(); } });
 
 			var dates = el('span', 'dates', libPeriode(p));
 			if (rails[i] < 0) {
-				dates.appendChild(el('span', 'non-affichee', ' · non affichée'));
-				dates.title = '4 bandes occupent déjà une partie de ces jours';
+				dates.appendChild(el('span', 'non-affichee', t(' · non affichée', ' · not shown')));
+				dates.title = t('4 bandes occupent déjà une partie de ces jours', '4 bands already take up some of these days');
 			}
 
 			var x = bouton('retirer', '✕');
-			x.title = 'Retirer';
-			x.setAttribute('aria-label', 'Retirer la période');
+			x.title = t('Retirer', 'Remove');
+			x.setAttribute('aria-label', t('Retirer la période', 'Remove period'));
 			x.addEventListener('click', function () {
 				periodes.splice(i, 1);
 				focaliser(null);

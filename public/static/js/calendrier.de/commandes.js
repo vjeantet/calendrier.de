@@ -45,11 +45,13 @@ var Commandes = (function () {
 	var FORMAT = 'calendrier.de';
 	var VERSION = 1;
 
+	var t = Langue.t;
+
 	var COMMANDES = [
-		{ libelle: 'Exporter (JSON ou iCalendar)', action: choisirExport },
-		{ libelle: 'Importer (JSON ou iCalendar)', action: choisirFichier },
-		{ libelle: 'Définir le titre', action: definirTitre },
-		{ libelle: 'Réinitialiser le calendrier', action: reinitialiser, danger: true }
+		{ libelle: t('Exporter (JSON ou iCalendar)', 'Export (JSON or iCalendar)'), action: choisirExport },
+		{ libelle: t('Importer (JSON ou iCalendar)', 'Import (JSON or iCalendar)'), action: choisirFichier },
+		{ libelle: t('Définir le titre', 'Set title'), action: definirTitre },
+		{ libelle: t('Réinitialiser le calendrier', 'Reset calendar'), action: reinitialiser, danger: true }
 	];
 
 	var pal, champ, entete, liste, fichier;
@@ -111,12 +113,12 @@ var Commandes = (function () {
 	// affichable si le fichier n'est pas une configuration exploitable.
 	function lireDonnees(texte) {
 		var d;
-		try { d = JSON.parse(texte); } catch (e) { throw new Error("Ce fichier n'est pas du JSON valide."); }
+		try { d = JSON.parse(texte); } catch (e) { throw new Error(t("Ce fichier n'est pas du JSON valide.", 'This file is not valid JSON.')); }
 		if (!objet(d) || d.format !== FORMAT) {
-			throw new Error("Ce fichier n'est pas une configuration de calendrier.");
+			throw new Error(t("Ce fichier n'est pas une configuration de calendrier.", 'This file is not a calendar configuration.'));
 		}
 		if (typeof d.version !== 'number' || d.version > VERSION) {
-			throw new Error('Version de configuration non prise en charge : ' + d.version + '.');
+			throw new Error(t('Version de configuration non prise en charge : ', 'Unsupported configuration version: ') + d.version + '.');
 		}
 		var r = { format: 'JSON', titre: typeof d.titre === 'string' ? d.titre.trim() : '', jourdetails: {}, jourcouleurs: {}, moislibelles: {}, jourbandes: [] };
 		if (objet(d.jours)) {
@@ -150,7 +152,7 @@ var Commandes = (function () {
 	// nom de fichier : caractères interdits sous Windows ou macOS remplacés
 	function nomFichier(titre, extension) {
 		titre = titre.replace(/[\\\/:*?"<>|\u0000-\u001f]+/g, '-').replace(/\s+/g, ' ');
-		return 'calendrier' + (titre ? ' ' + titre : '') + ' ' + aujourdhui() + '.' + extension;
+		return t('calendrier', 'calendar') + (titre ? ' ' + titre : '') + ' ' + aujourdhui() + '.' + extension;
 	}
 
 	// Le téléchargement exige un geste de l'utilisateur : appelé depuis
@@ -167,9 +169,9 @@ var Commandes = (function () {
 	}
 
 	function choisirExport() {
-		proposer({ titre: 'Exporter le calendrier' }, [
-			{ libelle: 'JSON', detail: 'Tout le calendrier, réimportable à l\'identique', action: exporterJSON },
-			{ libelle: 'iCalendar (.ics)', detail: 'Jours annotés et périodes, pour un agenda', action: exporterICal }
+		proposer({ titre: t('Exporter le calendrier', 'Export calendar') }, [
+			{ libelle: 'JSON', detail: t('Tout le calendrier, réimportable à l\'identique', 'The whole calendar, re-importable as is'), action: exporterJSON },
+			{ libelle: 'iCalendar (.ics)', detail: t('Jours annotés et périodes, pour un agenda', 'Annotated days and periods, for a calendar app'), action: exporterICal }
 		]);
 	}
 
@@ -202,19 +204,21 @@ var Commandes = (function () {
 				else { r = lireDonnees(texte); }
 			} catch (e) { alert(e.message); return; }
 			var contenu = [
-				nombre(Object.keys($.extend({}, r.jourdetails, r.jourcouleurs)).length, 'jour annoté', 'jours annotés'),
-				nombre(r.jourbandes.length, 'période', 'périodes'),
-				nombre(Object.keys(r.moislibelles).length, 'libellé de mois', 'libellés de mois'),
-				r.titre ? 'titre « ' + r.titre + ' »' : '',
-				r.ignores ? nombre(r.ignores, 'événement récurrent ou mal daté ignoré', 'événements récurrents ou mal datés ignorés') : ''
+				nombre(Object.keys($.extend({}, r.jourdetails, r.jourcouleurs)).length, t('jour annoté', 'annotated day'), t('jours annotés', 'annotated days')),
+				nombre(r.jourbandes.length, t('période', 'period'), t('périodes', 'periods')),
+				nombre(Object.keys(r.moislibelles).length, t('libellé de mois', 'month label'), t('libellés de mois', 'month labels')),
+				r.titre ? t('titre « ' + r.titre + ' »', 'title “' + r.titre + '”') : '',
+				r.ignores ? nombre(r.ignores, t('événement récurrent ou mal daté ignoré', 'recurring or badly dated event ignored'), t('événements récurrents ou mal datés ignorés', 'recurring or badly dated events ignored')) : ''
 			].filter(Boolean);
-			var commun = r.format === 'JSON' ? 'Les jours, noms de mois et le titre en commun sont remplacés' : 'Les jours en commun sont remplacés';
-			proposer({ titre: 'Importer « ' + f.name + ' »', detail: r.format + ' · ' + (contenu.join(', ') || 'aucune donnée') }, [
-				{ libelle: 'Ajouter au calendrier', detail: commun + ', les périodes s\'ajoutent', action: function () { appliquer(r, true); } },
-				{ libelle: 'Remplacer tout le calendrier', detail: 'Annotations, couleurs, noms de mois et périodes actuels sont effacés', action: function () { appliquer(r, false); } }
+			var commun = r.format === 'JSON'
+				? t('Les jours, noms de mois et le titre en commun sont remplacés', 'Days, month names and title in common are replaced')
+				: t('Les jours en commun sont remplacés', 'Days in common are replaced');
+			proposer({ titre: t('Importer « ' + f.name + ' »', 'Import “' + f.name + '”'), detail: r.format + ' · ' + (contenu.join(', ') || t('aucune donnée', 'no data')) }, [
+				{ libelle: t('Ajouter au calendrier', 'Add to calendar'), detail: commun + t(', les périodes s\'ajoutent', ', periods are added'), action: function () { appliquer(r, true); } },
+				{ libelle: t('Remplacer tout le calendrier', 'Replace the whole calendar'), detail: t('Annotations, couleurs, noms de mois et périodes actuels sont effacés', 'Current annotations, colors, month names and periods are erased'), action: function () { appliquer(r, false); } }
 			]);
 		}, function () {
-			alert('Lecture du fichier impossible.');
+			alert(t('Lecture du fichier impossible.', 'Unable to read the file.'));
 		});
 	}
 
@@ -235,7 +239,7 @@ var Commandes = (function () {
 				else { localStorage.setItem(cle, JSON.stringify(v)); }
 			});
 		} catch (e) {
-			alert("Import impossible : le stockage local du navigateur n'est pas disponible.");
+			alert(t("Import impossible : le stockage local du navigateur n'est pas disponible.", 'Import failed: the browser local storage is not available.'));
 			return;
 		}
 		// le rechargement relit ensuite le stockage, et le titre dans l'URL
@@ -253,14 +257,14 @@ var Commandes = (function () {
 
 	function definirTitre() {
 		saisir({
-			titre: 'Définir le titre',
-			detail: 'Repris dans l\'adresse de la page ; laissé vide, il est retiré',
-			indication: 'Titre du calendrier'
+			titre: t('Définir le titre', 'Set title'),
+			detail: t('Repris dans l\'adresse de la page ; laissé vide, il est retiré', 'Shown in the page address; left empty, it is removed'),
+			indication: t('Titre du calendrier', 'Calendar title')
 		}, document.getElementById('titre').textContent.trim(), poserTitre);
 	}
 
 	function reinitialiser() {
-		if (confirm('Effacer toutes les annotations, couleurs, noms de mois et périodes du calendrier ?')) {
+		if (confirm(t('Effacer toutes les annotations, couleurs, noms de mois et périodes du calendrier ?', 'Erase all annotations, colors, month names and periods from the calendar?'))) {
 			jourDeleteCustomization();
 		}
 	}
@@ -284,11 +288,11 @@ var Commandes = (function () {
 		pal = document.createElement('div');
 		pal.id = 'palette-commandes';
 		pal.setAttribute('role', 'dialog');
-		pal.setAttribute('aria-label', 'Palette de commandes');
+		pal.setAttribute('aria-label', t('Palette de commandes', 'Command palette'));
 		pal.hidden = true;
 		champ = document.createElement('input');
 		champ.type = 'text';
-		champ.placeholder = 'Rechercher une commande';
+		champ.placeholder = t('Rechercher une commande', 'Search for a command');
 		champ.setAttribute('role', 'combobox');
 		champ.setAttribute('aria-controls', 'palette-commandes-liste');
 		champ.setAttribute('aria-expanded', 'true');
@@ -388,7 +392,7 @@ var Commandes = (function () {
 		if (!visibles.length) {
 			var vide = document.createElement('li');
 			vide.className = 'vide';
-			vide.textContent = 'Aucune commande';
+			vide.textContent = t('Aucune commande', 'No command');
 			liste.appendChild(vide);
 		}
 		activer(0);
@@ -410,7 +414,7 @@ var Commandes = (function () {
 		saisie = null;
 		pal.classList.remove('saisie');
 		liste.hidden = false;
-		champ.placeholder = 'Rechercher une commande';
+		champ.placeholder = t('Rechercher une commande', 'Search for a command');
 		pal.classList.toggle('choix', !!choix);
 		entete.hidden = !choix;
 		entete.firstChild.textContent = choix ? tete.titre : '';

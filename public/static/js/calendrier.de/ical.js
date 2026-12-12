@@ -119,9 +119,9 @@ var ICal = (function () {
 			if (libelle) { r.jourdetails[id] = r.jourdetails[id] ? r.jourdetails[id] + ' · ' + libelle : libelle; }
 			if (couleur) { r.jourcouleurs[id] = couleur; }
 		});
-		if (!evts.length) { throw new Error('Aucun événement dans ce fichier iCalendar.'); }
+		if (!evts.length) { throw new Error(Langue.t('Aucun événement dans ce fichier iCalendar.', 'No event in this iCalendar file.')); }
 		if ($.isEmptyObject(r.jourdetails) && $.isEmptyObject(r.jourcouleurs) && !r.jourbandes.length) {
-			throw new Error('Aucun événement exploitable dans ce fichier iCalendar (' + r.ignores + ' ignoré(s)).');
+			throw new Error(Langue.t('Aucun événement exploitable dans ce fichier iCalendar (' + r.ignores + ' ignoré(s)).', 'No usable event in this iCalendar file (' + r.ignores + ' ignored).'));
 		}
 		return r;
 	}

@@ -8,9 +8,17 @@
 //   /Claire/2014         janvier à juin 2014, titré
 //   /Claire/2014/04      avril à septembre 2014, titré
 var Calendrier = (function () {
-	var JOURS = ['D', 'L', 'M', 'M', 'J', 'V', 'S']; // indexé par getDay()
-	var MOIS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet',
-		'Aout', 'Septembre', 'Octobre', 'Novembre', 'Decembre'];
+	// Initiales des jours, indexées par getDay(). Les classes J_<initiale>
+	// (J_S samedi, J_D dimanche, reprises par le CSS) suivent toujours le
+	// français ; seul le texte affiché suit la langue (langue.js).
+	var t = Langue.t;
+	var JOURS = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+	var INITIALES = t(JOURS, ['S', 'M', 'T', 'W', 'T', 'F', 'S']);
+	var MOIS = t(
+		['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet',
+			'Aout', 'Septembre', 'Octobre', 'Novembre', 'Decembre'],
+		['January', 'February', 'March', 'April', 'May', 'June', 'July',
+			'August', 'September', 'October', 'November', 'December']);
 
 	// setFullYear plutôt que new Date(y, ...) : ce dernier lit 0-99 comme 1900-1999.
 	// Le mois (0-11) et le jour débordent normalement sur les unités voisines.
@@ -139,7 +147,7 @@ var Calendrier = (function () {
 				var l = JOURS[d.getDay()], id = ddmmyyyy(d);
 				html += '<div class="jour J_' + l + '" id="j-' + id + '">' +
 					'<div class="numero_jour">' + pad(d.getDate(), 2) + '</div>' +
-					'<div class="nom_jour">' + l + '</div>' +
+					'<div class="nom_jour">' + INITIALES[d.getDay()] + '</div>' +
 					'<div class="infos_jour">' +
 					'<div contenteditable data-jour="' + id + '">&nbsp;</div>' +
 					// n° de semaine ISO, affiché sur le mardi
@@ -165,9 +173,13 @@ var Calendrier = (function () {
 	function afficher() {
 		var c = construire(window.location.pathname, new Date());
 		var $id = function (id) { return document.getElementById(id); };
-		document.title = 'Calendrier semestriel ' + c.anneeDebut;
+		document.title = t('Calendrier semestriel ', 'Half-year calendar ') + c.anneeDebut;
 		$id('annee').textContent = c.anneeDebut + (c.anneeFin !== c.anneeDebut ? '-' + c.anneeFin + ' ' : '');
 		$id('url').textContent = '♥ ' + window.location.origin + decode(window.location.pathname);
+		[['precedent', t('Semestre précédent', 'Previous half-year')], ['suivant', t('Semestre suivant', 'Next half-year')]].forEach(function (n) {
+			$id(n[0]).title = n[1];
+			$id(n[0]).setAttribute('aria-label', n[1]);
+		});
 		function majLiens(titre) {
 			$id('precedent').href = c.lien(titre, -6);
 			$id('suivant').href = c.lien(titre, 6);
