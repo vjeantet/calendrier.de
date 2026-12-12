@@ -50,7 +50,7 @@ var Commandes = (function () {
 		{ libelle: 'Réinitialiser le calendrier', action: reinitialiser }
 	];
 
-	var pal, champ, info, liste, fichier;
+	var pal, champ, entete, liste, fichier;
 	var source = COMMANDES, visibles = [], actif = 0, focusPrec = null;
 
 	// ---------- conversion entre le stockage et le fichier ----------
@@ -164,9 +164,9 @@ var Commandes = (function () {
 	}
 
 	function choisirExport() {
-		proposer('Format du fichier à exporter', [
-			{ libelle: 'JSON : tout le calendrier, réimportable à l\'identique', action: exporterJSON },
-			{ libelle: 'iCalendar (.ics) : jours annotés et périodes, pour un agenda', action: exporterICal }
+		proposer({ titre: 'Exporter le calendrier' }, [
+			{ libelle: 'JSON', detail: 'Tout le calendrier, réimportable à l\'identique', action: exporterJSON },
+			{ libelle: 'iCalendar (.ics)', detail: 'Jours annotés et périodes, pour un agenda', action: exporterICal }
 		]);
 	}
 
@@ -198,19 +198,25 @@ var Commandes = (function () {
 				if (ICal.estICal(texte)) { r = ICal.lire(texte); r.format = 'iCalendar'; }
 				else { r = lireDonnees(texte); }
 			} catch (e) { alert(e.message); return; }
-			var nbJours = Object.keys($.extend({}, r.jourdetails, r.jourcouleurs)).length;
-			var resume = '« ' + f.name + ' » (' + r.format + ') : ' + nbJours + ' jour(s) annoté(s) ou colorié(s), ' +
-				Object.keys(r.moislibelles).length + ' libellé(s) de mois, ' + r.jourbandes.length + ' période(s)' +
-				(r.titre === null ? '' : r.titre ? ', titre « ' + r.titre + ' »' : ', sans titre') +
-				(r.ignores ? ' ; ' + r.ignores + ' événement(s) ignoré(s) (récurrents ou mal datés)' : '') + '.';
-			proposer(resume, [
-				{ libelle: 'Ajouter au calendrier (les jours en commun sont remplacés)', action: function () { appliquer(r, true); } },
-				{ libelle: 'Remplacer tout le calendrier', action: function () { appliquer(r, false); } }
+			var contenu = [
+				nombre(Object.keys($.extend({}, r.jourdetails, r.jourcouleurs)).length, 'jour annoté', 'jours annotés'),
+				nombre(r.jourbandes.length, 'période', 'périodes'),
+				nombre(Object.keys(r.moislibelles).length, 'libellé de mois', 'libellés de mois'),
+				r.titre ? 'titre « ' + r.titre + ' »' : '',
+				r.ignores ? nombre(r.ignores, 'événement récurrent ou mal daté ignoré', 'événements récurrents ou mal datés ignorés') : ''
+			].filter(Boolean);
+			var commun = r.format === 'JSON' ? 'Les jours, noms de mois et le titre en commun sont remplacés' : 'Les jours en commun sont remplacés';
+			proposer({ titre: 'Importer « ' + f.name + ' »', detail: r.format + ' · ' + (contenu.join(', ') || 'aucune donnée') }, [
+				{ libelle: 'Ajouter au calendrier', detail: commun + ', les périodes s\'ajoutent', action: function () { appliquer(r, true); } },
+				{ libelle: 'Remplacer tout le calendrier', detail: 'Annotations, couleurs, noms de mois et périodes actuels sont effacés', action: function () { appliquer(r, false); } }
 			]);
 		}, function () {
 			alert('Lecture du fichier impossible.');
 		});
 	}
+
+	// "3 périodes", "1 période" ; rien pour 0
+	function nombre(n, un, plusieurs) { return n ? n + ' ' + (n > 1 ? plusieurs : un) : ''; }
 
 	// ajout : fusion avec l'existant (voir l'en-tête), sinon remplacement
 	function appliquer(r, ajout) {
@@ -277,11 +283,14 @@ var Commandes = (function () {
 		liste = document.createElement('ul');
 		liste.id = 'palette-commandes-liste';
 		liste.setAttribute('role', 'listbox');
-		info = document.createElement('div');
-		info.className = 'info';
-		info.hidden = true;
+		// en-tête d'un second choix ; le champ, masqué, garde alors le clavier
+		entete = document.createElement('div');
+		entete.className = 'entete';
+		entete.hidden = true;
+		entete.appendChild(document.createElement('div')).className = 'titre';
+		entete.appendChild(document.createElement('div')).className = 'detail';
+		pal.appendChild(entete);
 		pal.appendChild(champ);
-		pal.appendChild(info);
 		pal.appendChild(liste);
 		// rattachée à <html> comme les autres popovers : hors du zoom de <body>
 		document.documentElement.appendChild(pal);
@@ -337,7 +346,7 @@ var Commandes = (function () {
 	function filtrer() {
 		// libellé recalculé à chaque ouverture : il peut dépendre de l'état
 		visibles = source.map(function (c) {
-			return { libelle: typeof c.libelle === 'function' ? c.libelle() : c.libelle, action: c.action };
+			return { libelle: typeof c.libelle === 'function' ? c.libelle() : c.libelle, detail: c.detail, action: c.action };
 		}).filter(function (c) { return correspond(champ.value, c.libelle); });
 		liste.innerHTML = '';
 		visibles.forEach(function (c, i) {
@@ -345,7 +354,12 @@ var Commandes = (function () {
 			li.id = 'palette-commandes-' + i;
 			li.setAttribute('role', 'option');
 			li.dataset.index = i;
-			li.textContent = c.libelle;
+			li.appendChild(document.createElement('span')).textContent = c.libelle;
+			if (c.detail) {
+				var d = li.appendChild(document.createElement('span'));
+				d.className = 'detail';
+				d.textContent = c.detail;
+			}
 			liste.appendChild(li);
 		});
 		if (!visibles.length) {
@@ -366,12 +380,15 @@ var Commandes = (function () {
 		else { champ.removeAttribute('aria-activedescendant'); }
 	}
 
-	// choix : liste proposée à la place des commandes, avec un message
-	function ouvrir(choix, message) {
+	// choix : liste proposée à la place des commandes, sous un en-tête
+	// { titre, detail }
+	function ouvrir(choix, tete) {
 		source = choix || COMMANDES;
-		info.textContent = message || '';
-		info.hidden = !message;
-		champ.placeholder = choix ? 'Choisir' : 'Rechercher une commande';
+		pal.classList.toggle('choix', !!choix);
+		entete.hidden = !choix;
+		entete.firstChild.textContent = choix ? tete.titre : '';
+		entete.lastChild.textContent = choix ? tete.detail || '' : '';
+		if (choix) { champ.setAttribute('aria-label', tete.titre); } else { champ.removeAttribute('aria-label'); }
 		focusPrec = document.activeElement;
 		champ.value = '';
 		filtrer();
@@ -395,12 +412,13 @@ var Commandes = (function () {
 	}
 
 	// Second choix d'une commande : la palette rouvre sur ces choix
-	// ({ libelle, action }), Échap annule. Après un sélecteur de fichier, la
+	// ({ libelle, detail facultatif, action }) sous un en-tête { titre,
+	// detail facultatif }, sans champ de recherche ; Échap annule. Après un sélecteur de fichier, la
 	// fenêtre peut ne pas avoir encore retrouvé le focus : la palette se
 	// fermerait aussitôt (blur), on attend donc qu'elle le retrouve.
-	function proposer(message, choix) {
-		if (document.hasFocus()) { ouvrir(choix, message); return; }
-		window.addEventListener('focus', function () { ouvrir(choix, message); }, { once: true });
+	function proposer(tete, choix) {
+		if (document.hasFocus()) { ouvrir(choix, tete); return; }
+		window.addEventListener('focus', function () { ouvrir(choix, tete); }, { once: true });
 	}
 
 	// commande d'un autre module, à ajouter avant l'ouverture. libelle : une

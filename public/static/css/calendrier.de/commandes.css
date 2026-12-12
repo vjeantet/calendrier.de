@@ -36,12 +36,39 @@
 #palette-commandes input::placeholder{
 	color:#8e8e93;
 }
-/* message d'un second choix (résumé d'un import) */
-#palette-commandes .info{
-	padding:10px 14px 0;
+/* second choix (Commandes.proposer) : en-tête à la place du champ, qui
+ * reste focalisé pour le clavier mais n'est plus visible */
+#palette-commandes .entete{
+	padding:14px 16px 12px;
+	border-bottom:1px solid rgba(255,255,255,.12);
+}
+#palette-commandes .entete .titre{
+	font-size:15px;
+	font-weight:600;
+	color:#fff;
+	overflow-wrap:anywhere;
+}
+#palette-commandes .entete .detail{
+	margin-top:3px;
 	font-size:12px;
-	line-height:1.4;
-	color:#aeaeb2;
+	color:#98989d;
+}
+#palette-commandes.choix input{
+	position:absolute;
+	width:1px;
+	height:1px;
+	padding:0;
+	opacity:0;
+	pointer-events:none;
+}
+#palette-commandes li .detail{
+	display:block;
+	margin-top:2px;
+	font-size:12px;
+	color:#98989d;
+}
+#palette-commandes li[aria-selected="true"] .detail{
+	color:rgba(255,255,255,.82);
 }
 #palette-commandes ul{
 	margin:0;
