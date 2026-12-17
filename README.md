@@ -28,7 +28,7 @@ Navigateurs récents uniquement (le CSS utilise grid, `color-mix()`, `:is()`).
 Affiche les 6 mois a partir de la date du jour et "Claire" en titre de calendrier.
 
 ## fonctionnement et déploiement
-Site 100 % statique, sans build : `public/index.html` et `public/static/js/calendrier.de/calendrier.js` calculent le calendrier, les semaines ISO et les jours fériés dans le navigateur.
+Site 100 % statique, sans build : `public/index.html` et `public/static/js/calendrier.de/calendrier.js` calculent le calendrier, les semaines ISO et les jours fériés dans le navigateur. Les flèches et les boutons Précédent et Suivant du navigateur changent de semestre sans recharger la page.
 Toutes les routes sont réécrites vers `index.html` par `netlify.toml`. Netlify déploie automatiquement chaque push sur `master`.
 
 ## vérification visuelle

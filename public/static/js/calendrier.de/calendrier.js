@@ -167,40 +167,96 @@ var Calendrier = (function () {
 		};
 	}
 
+	var courant; // semestre affiché (résultat de construire)
+	function $id(id) { return document.getElementById(id); }
+
+	function majLiens(titre) {
+		$id('precedent').href = courant.lien(titre, -6);
+		$id('suivant').href = courant.lien(titre, 6);
+	}
+
+	function majUrl(chemin) {
+		$id('url').textContent = '♥ ' + window.location.origin + decode(chemin);
+	}
+
+	// Entête et jours du semestre désigné par l'URL, sans personnalisation.
+	function dessiner() {
+		var c = courant = construire(window.location.pathname, new Date());
+		document.title = t('Calendrier semestriel ', 'Half-year calendar ') + c.anneeDebut;
+		$id('annee').textContent = c.anneeDebut + (c.anneeFin !== c.anneeDebut ? '-' + c.anneeFin + ' ' : '');
+		majUrl(window.location.pathname);
+		majLiens(c.titre);
+		$id('titre').textContent = c.titre;
+		$id('calendrier').innerHTML = c.html;
+	}
+
+	function poserFeries() { jourSetCustomization(courant.feries, true); }
+
 	// Doit s'exécuter dans le <body>, après #calendrier et après le chargement de
 	// detailsjour.js : son handler ready (annotations du localStorage) passe avant
 	// celui des jours fériés, qui ont le dernier mot comme dans la version Go.
 	function afficher() {
-		var c = construire(window.location.pathname, new Date());
-		var $id = function (id) { return document.getElementById(id); };
-		document.title = t('Calendrier semestriel ', 'Half-year calendar ') + c.anneeDebut;
-		$id('annee').textContent = c.anneeDebut + (c.anneeFin !== c.anneeDebut ? '-' + c.anneeFin + ' ' : '');
-		$id('url').textContent = '♥ ' + window.location.origin + decode(window.location.pathname);
 		[['precedent', t('Semestre précédent', 'Previous half-year')], ['suivant', t('Semestre suivant', 'Next half-year')]].forEach(function (n) {
 			$id(n[0]).title = n[1];
 			$id(n[0]).setAttribute('aria-label', n[1]);
 		});
-		function majLiens(titre) {
-			$id('precedent').href = c.lien(titre, -6);
-			$id('suivant').href = c.lien(titre, 6);
-		}
-		majLiens(c.titre);
+		dessiner();
 
 		// Titre saisi : reporté dans l'URL (sans entrée d'historique), dans
 		// l'URL affichée et dans les liens de navigation. Une seule ligne.
 		var titre = $id('titre');
-		titre.textContent = c.titre;
 		titre.addEventListener('input', function () {
-			var t = titre.textContent.trim(), p = c.lien(t, 0);
+			var t = titre.textContent.trim(), p = courant.lien(t, 0);
 			history.replaceState(null, '', p);
-			$id('url').textContent = '♥ ' + window.location.origin + decode(p);
+			majUrl(p);
 			majLiens(t);
 		});
 		titre.addEventListener('keydown', function (e) {
 			if (e.key === 'Enter') { e.preventDefault(); titre.blur(); }
 		});
-		$id('calendrier').innerHTML = c.html;
-		$(document).ready(function () { jourSetCustomization(c.feries, true); });
+		$(document).ready(function () {
+			poserFeries();
+			brancherNavigation();
+		});
+	}
+
+	// Changement de semestre sans recharger la page, donc sans requête. Les
+	// flèches restent de vrais liens : un clic modifié (nouvel onglet) suit son
+	// cours normal, de même que le clic simple si pushState est refusé.
+	function brancherNavigation() {
+		['precedent', 'suivant'].forEach(function (id) {
+			$id(id).addEventListener('click', function (e) {
+				if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) { return; }
+				quitterSaisie(); // avant pushState : la saisie concerne le semestre quitté
+				try { history.pushState(null, '', this.href); } catch (err) { return; }
+				e.preventDefault();
+				changerSemestre();
+			});
+		});
+		// boutons Précédent et Suivant du navigateur
+		window.addEventListener('popstate', function () {
+			quitterSaisie();
+			changerSemestre();
+		});
+	}
+
+	// Termine une saisie en cours dans la page. Les liens gardent le focus :
+	// au clavier, on enchaîne les semestres avec Entrée.
+	function quitterSaisie() {
+		var a = document.activeElement;
+		if (a && document.body.contains(a) && a.matches('[contenteditable], input')) { a.blur(); }
+	}
+
+	// Les écouteurs sont posés sur #calendrier, qui est conservé ; seul son
+	// contenu est refait. noir-et-blanc.js observe ce contenu et suit seul.
+	function changerSemestre() {
+		dessiner();
+		jourPersonnaliser();
+		Periodes.changerSemestre();
+		poserFeries();
+		// ferme la palette du clic droit et refait la mise à l'échelle
+		// (index.html) : la légende noir et blanc change la hauteur de la page
+		window.dispatchEvent(new Event('resize'));
 	}
 
 	return {

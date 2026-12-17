@@ -25,13 +25,16 @@ function nomCouleur(cle)
 	return Langue.t(cle, NOMS_COULEURS_EN[cle] || cle) ;
 }
 
-$( document ).ready(function() {
-	jourdetailList = storageGetJSON('jourdetails')
+// Personnalisations du semestre affiché, relues dans le stockage : un autre
+// onglet a pu les modifier. Au chargement, puis à chaque changement de semestre
+// (calendrier.js).
+function jourPersonnaliser()
+{
+	jourdetailList = storageGetJSON('jourdetails') ;
 	jourSetCustomization(jourdetailList) ;
 	jourCouleurList = storageGetJSON('jourcouleurs') ;
 	$.each(jourCouleurList, jourAppliquerCouleur) ;
-	paletteInit() ;
-	moisLibelleInit() ;
+	moisLibelleAppliquer() ;
 
 	var today = new Date();
 	var dd = today.getDate();
@@ -46,15 +49,18 @@ $( document ).ready(function() {
 	    mm='0'+mm
 	} 
 
-	
-	
 	$('#j-'+dd+mm+yyyy).addClass("today") ;
 	$('#j-'+dd+mm+yyyy).on('click', function(e) {
       $( this ).toggleClass("today today_off"); //you can list several class names 
       e.preventDefault();
     });
+}
 
-	
+$( document ).ready(function() {
+	jourPersonnaliser() ;
+	paletteInit() ;
+	moisLibelleInit() ;
+
 	$('body').on('focus', '[contenteditable]', function() {
 	    var $this = $(this);
 	    $this.data('before', $this.html());
@@ -81,7 +87,8 @@ function jourTextChange(id,text)
 // Stockage : localStorage, un objet JSON par clé ("jourdetails",
 // "jourcouleurs", "moislibelles"). Objet vide : la clé est retirée.
 // localStorage indisponible (stockage bloqué, quota) : les modifications
-// restent visibles jusqu'au rechargement, sans être conservées.
+// restent visibles jusqu'au rechargement ou au changement de semestre, sans
+// être conservées.
 function storageGetJSON(name){
 	var brut = null ;
 	try { brut = localStorage.getItem(name) ; } catch (e) {}
@@ -164,7 +171,7 @@ function jourDeleteCustomization()
 // Libellés de mois renommés, indexés par "mmaaaa" : un renommage ne vaut
 // que pour ce mois-là. Un libellé égal au nom par défaut n'est pas stocké ;
 // un libellé vidé l'est (chaîne vide).
-function moisLibelleInit()
+function moisLibelleAppliquer()
 {
 	moisLibelleList = storageGetJSON('moislibelles') ;
 	$('.nom_mois[data-mois]').each(function() {
@@ -172,7 +179,10 @@ function moisLibelleInit()
 		var libelle = moisLibelleList[this.dataset.mois] ;
 		if (typeof libelle === 'string') { this.textContent = libelle ; }
 	}) ;
+}
 
+function moisLibelleInit()
+{
 	$('#calendrier').on('input blur', '.nom_mois[data-mois]', function() {
 		var libelle = this.textContent.trim() ;
 		if (libelle === this.dataset.defaut) {

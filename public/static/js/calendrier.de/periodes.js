@@ -112,7 +112,8 @@ var Periodes = (function () {
 		return res;
 	}
 	// localStorage indisponible (stockage bloqué, quota) : les périodes
-	// restent utilisables jusqu'au rechargement, sans être conservées
+	// restent utilisables jusqu'au rechargement ou au changement de semestre,
+	// sans être conservées
 	function enregistrer() {
 		try {
 			if (periodes.length) { localStorage.setItem(CLE, JSON.stringify(periodes)); }
@@ -484,14 +485,31 @@ var Periodes = (function () {
 
 	// ---------- API ----------
 
+	function indexerJours() {
+		jours = $(cal).find('.jour').map(function () { return { el: this, cle: cleJour(this) }; }).get();
+	}
+
 	function init() {
 		cal = document.getElementById('calendrier');
-		jours = $(cal).find('.jour').map(function () { return { el: this, cle: cleJour(this) }; }).get();
+		indexerJours();
 		if (!jours.length) { return; }
 		periodes = charger();
 		creerPop();
 		creerPanneau();
 		brancherSelection();
+		dessiner();
+		majListe();
+	}
+
+	// Les jours affichés ont été remplacés (calendrier.js) : abandonne la
+	// sélection en cours et relit les périodes, qu'un autre onglet a pu modifier.
+	function changerSemestre() {
+		fermer();
+		glisse = clicAbsorbe = false;
+		ancre = dernierJour = null;
+		focaliser(null);
+		indexerJours();
+		periodes = charger();
 		dessiner();
 		majListe();
 	}
@@ -509,7 +527,7 @@ var Periodes = (function () {
 		return periodes.map(function (p) { return { c: p.c, l: p.l, d: p.d, f: p.f }; });
 	}
 
-	return { init: init, effacer: effacer, lister: lister, libelleDates: libPeriode };
+	return { init: init, changerSemestre: changerSemestre, effacer: effacer, lister: lister, libelleDates: libPeriode };
 })();
 
 $(document).ready(Periodes.init);
