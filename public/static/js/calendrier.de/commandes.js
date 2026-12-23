@@ -7,7 +7,8 @@
 // (titre) par Commandes.saisir.
 //
 // Commandes : exporter et importer le calendrier, en JSON ou en iCalendar
-// (ical.js), définir le titre, réinitialiser le calendrier. Les autres modules ajoutent les
+// (ical.js), imprimer ou enregistrer en PDF (dialogue du navigateur, print.css),
+// définir le titre, réinitialiser le calendrier. Les autres modules ajoutent les
 // leurs par Commandes.ajouter (choix du rendu d'impression, noir-et-blanc.js ;
 // liste des périodes, periodes.js).
 //
@@ -50,6 +51,7 @@ var Commandes = (function () {
 	var COMMANDES = [
 		{ libelle: t('Exporter (JSON ou iCalendar)', 'Export (JSON or iCalendar)'), action: choisirExport },
 		{ libelle: t('Importer (JSON ou iCalendar)', 'Import (JSON or iCalendar)'), action: choisirFichier },
+		{ libelle: t('Imprimer ou enregistrer en PDF', 'Print or save as PDF'), action: choisirImpression },
 		{ libelle: t('Définir le titre', 'Set title'), action: definirTitre },
 		{ libelle: t('Réinitialiser le calendrier', 'Reset calendar'), action: reinitialiser, danger: true }
 	];
@@ -274,6 +276,30 @@ var Commandes = (function () {
 			detail: t('Repris dans l\'adresse de la page ; laissé vide, il est retiré', 'Shown in the page address; left empty, it is removed'),
 			indication: t('Titre du calendrier', 'Calendar title')
 		}, document.getElementById('titre').textContent.trim(), poserTitre);
+	}
+
+	// WebKit (Safari, et les navigateurs d'iOS) peut ignorer l'orientation
+	// demandée par print.css : on rappelle de choisir Paysage avant d'ouvrir le
+	// dialogue. Échap annule.
+	function choisirImpression() {
+		if (!/^Apple/.test(navigator.vendor)) { imprimer(); return; }
+		proposer({
+			titre: t('Choisissez l\'orientation Paysage', 'Choose Landscape orientation'),
+			detail: t('À régler dans le dialogue d\'impression : Safari peut proposer Portrait', 'Set it in the print dialog: Safari may default to Portrait')
+		}, [
+			{ libelle: t('Continuer vers l\'impression', 'Continue to print'), action: imprimer }
+		]);
+	}
+
+	// Le navigateur propose le titre du document comme nom du fichier PDF : il
+	// porte, le temps de l'impression, le titre du calendrier et le premier mois
+	// affiché (« Claire - 2026-04 »).
+	function imprimer() {
+		var titrePage = document.title;
+		var nom = document.getElementById('titre').textContent.trim() || t('Calendrier semestriel', 'Half-year calendar');
+		window.addEventListener('afterprint', function () { document.title = titrePage; }, { once: true });
+		document.title = nom + ' - ' + isoMois(document.querySelector('.nom_mois').dataset.mois);
+		window.print();
 	}
 
 	function reinitialiser() {
