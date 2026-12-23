@@ -271,3 +271,34 @@ body{
 #calendrier.pinceau .jour *{
 	cursor:cell;
 }
+
+/* ---------- téléphone en portrait ----------
+ * Classe posée par initialisation.js : 2 rangées de 3 mois, titre sous la
+ * ligne des boutons et de l'année. L'impression garde 6 colonnes.
+ */
+@media screen {
+	html.portrait{
+		/* pas d'agrandissement automatique du texte par le navigateur */
+		-webkit-text-size-adjust:100%;
+		text-size-adjust:100%;
+	}
+	html.portrait body{width:495px;}
+	html.portrait #calendrier{
+		grid-template-columns:repeat(3, 165px);
+		row-gap:20px;
+	}
+	html.portrait #entete{
+		height:auto;
+		padding-top:56px;
+	}
+	html.portrait #annee{font-size:40px;}
+	html.portrait #url{top:40px;}
+	html.portrait #titre{
+		position:static;
+		padding-bottom:6px;
+		font-size:26px;
+		overflow-wrap:anywhere;
+	}
+	html.portrait #titre:empty{padding:0;}
+	html.portrait #periodes ul{grid-template-columns:1fr;}
+}

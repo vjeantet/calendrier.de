@@ -12,6 +12,7 @@ Navigateurs récents uniquement (le CSS utilise grid, `color-mix()`, `:is()`).
 
 ## fonctions existantes
 - affichage par défaut du mois en cours et des 5 mois suivants
+- sur un téléphone tenu en portrait, les 3 premiers mois puis les 3 suivants en dessous ; l'impression garde les 6 mois côte à côte
 - les jours ouvrés sont distinctement affichés
 - les jours fériés sont nommés
 - afficher 6 mois du calendrier à partir de n'importe quel mois de l'année. 

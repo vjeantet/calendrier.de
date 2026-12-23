@@ -218,7 +218,9 @@ var Periodes = (function () {
 		if (popACote) {
 			left = r.right + marge;
 			if (left + w > vw - marge) { left = r.left - w - marge; }
-			left = Math.max(marge, left);
+			// aucun côté libre (mois du milieu sur téléphone) : calé à droite
+			// pour laisser les numéros de jour visibles
+			if (left < marge) { left = Math.max(marge, vw - w - marge); }
 			top = Math.max(marge, Math.min(r.top, vh - h - marge));
 		} else {
 			left = Math.max(marge, Math.min(r.left, vw - w - marge));
