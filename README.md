@@ -31,8 +31,10 @@ Affiche les 6 mois a partir de la date du jour et "Claire" en titre de calendrie
 Site 100 % statique, sans build : `public/index.html` et `public/static/js/calendrier.de/calendrier.js` calculent le calendrier, les semaines ISO et les jours fériés dans le navigateur. Les flèches et les boutons Précédent et Suivant du navigateur changent de semestre sans recharger la page.
 Toutes les routes sont réécrites vers `index.html` par `netlify.toml`. Netlify déploie automatiquement chaque push sur `master`.
 
-## vérification visuelle
-Pas de tests automatisés : une modification de HTML ou de CSS se vérifie en comparant des captures à une référence. Les scénarios (écran à plusieurs tailles, impression sur une page) sont listés dans `outils/captures/captures.sh` ; la date est figée au 10 mars 2026 et les données de test sont dans `outils/captures/fixture.js`.
+## vérification
+Les tests de stockage s'exécutent avec `node --test outils/tests/stockage.test.cjs`.
+
+Une modification de HTML ou de CSS se vérifie en comparant des captures à une référence. Les scénarios écran et impression figurent dans `outils/captures/captures.sh`. La date est fixée au 10 mars 2026 et les données de test se trouvent dans `outils/captures/fixture.js`.
 
 La référence (`outils/captures/sortie/avant`) se génère sur le code de `master`, avant de modifier ; on la régénère une fois un changement visuel validé et commité. Les captures restent locales (ignorées par git) : elles dépendent de la version de Chrome et des polices de la machine.
 

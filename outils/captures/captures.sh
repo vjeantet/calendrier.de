@@ -6,7 +6,6 @@
 #         puis outils/captures/compare.sh <avant> <apres>
 #
 # Prérequis (macOS) : Google Chrome, python3, pdftoppm (poppler).
-# Réseau : Chrome charge jQuery depuis code.jquery.com.
 set -euo pipefail
 
 ICI=$(cd "$(dirname "$0")" && pwd)

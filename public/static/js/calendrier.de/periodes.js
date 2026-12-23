@@ -16,9 +16,8 @@
 // Fusion : une période qui touche ou chevauche une autre de même couleur et
 // de même libellé ne fait plus qu'une avec elle (création jour par jour).
 //
-// Stockage : localStorage "jourbandes", tableau de { c, l, d, f } où c est une
-// clé de COULEURS_JOUR (detailsjour.js) et d, f les dates incluses au format
-// "aaaammjj" (comparables comme chaînes).
+// Stockage : "jourbandes" contient des { c, l, d, f }. c est une clé de
+// COULEURS_JOUR (detailsjour.js) et d, f les dates incluses au format "aaaammjj".
 //
 // Rails : 4 au plus par jour. Chaque période prend le premier rail libre sur
 // toute sa durée, dans l'ordre des dates de début. Le calcul porte sur toutes
@@ -29,7 +28,6 @@
 var Periodes = (function () {
 	'use strict';
 
-	var CLE = 'jourbandes';
 	var CLE_MASQUEE = 'periodesMasquees';
 	var RAILS = 4;
 	var t = Langue.t;
@@ -39,7 +37,7 @@ var Periodes = (function () {
 	var periodes = [];  // { c, l, d, f }
 	var rails = [];     // rail de periodes[i], -1 si aucun n'est libre
 	var jours = [];     // { el, cle } dans l'ordre d'affichage
-	var cal, pop, panneau, liste;
+	var cal, pop, panneau, liste, apresDessin;
 	var ancragePop = null, popACote = false, surFermeture = null;
 	var barre = null; // { titre } tant que la barre de création est ouverte
 	var couleurPrec = 'bleu'; // appliquée par Entrée dans la barre de création
@@ -80,18 +78,13 @@ var Periodes = (function () {
 	// ---------- stockage ----------
 
 	function valide(p) {
-		return p && typeof p.c === 'string' && /^\d{8}$/.test(p.d) && /^\d{8}$/.test(p.f) && p.d <= p.f;
+		return p && typeof p.c === 'string' && typeof p.d === 'string' && typeof p.f === 'string'
+			&& /^\d{8}$/.test(p.d) && /^\d{8}$/.test(p.f) && p.d <= p.f;
 	}
 	function charger() {
-		try {
-			var v = JSON.parse(localStorage.getItem(CLE));
-			if (Array.isArray(v)) {
-				return fusionner(v.filter(valide).map(function (p) {
-					return { c: p.c, l: String(p.l || '').trim(), d: p.d, f: p.f };
-				}));
-			}
-		} catch (e) {}
-		return [];
+		return fusionner(Stockage.donnees().jourbandes.filter(valide).map(function (p) {
+			return { c: p.c, l: typeof p.l === 'string' ? p.l.trim() : '', d: p.d, f: p.f };
+		}));
 	}
 
 	// Regroupe les périodes de même couleur et même libellé qui se touchent
@@ -111,14 +104,9 @@ var Periodes = (function () {
 		});
 		return res;
 	}
-	// localStorage indisponible (stockage bloqué, quota) : les périodes
-	// restent utilisables jusqu'au rechargement ou au changement de semestre,
-	// sans être conservées
 	function enregistrer() {
-		try {
-			if (periodes.length) { localStorage.setItem(CLE, JSON.stringify(periodes)); }
-			else { localStorage.removeItem(CLE); }
-		} catch (e) {}
+		var copie = lister();
+		Stockage.modifier(function (donnees) { donnees.jourbandes = copie; });
 	}
 
 	// ---------- rendu ----------
@@ -146,7 +134,7 @@ var Periodes = (function () {
 
 	function dessiner() {
 		placer();
-		$(cal).find('.bande').remove();
+		cal.querySelectorAll('.bande').forEach(function (bande) { bande.remove(); });
 		jours.forEach(function (j) {
 			periodes.forEach(function (p, i) {
 				if (rails[i] < 0 || j.cle < p.d || j.cle > p.f) { return; }
@@ -159,12 +147,14 @@ var Periodes = (function () {
 				j.el.appendChild(b);
 			});
 		});
+		apresDessin();
 	}
 
 	// met une période en avant (survol de sa ligne) ; null pour revenir
 	function focaliser(i) {
-		$(cal).toggleClass('periode-focus', i !== null).find('.bande').each(function () {
-			this.classList.toggle('focus', +this.dataset.periode === i);
+		cal.classList.toggle('periode-focus', i !== null);
+		cal.querySelectorAll('.bande').forEach(function (bande) {
+			bande.classList.toggle('focus', +bande.dataset.periode === i);
 		});
 	}
 
@@ -193,14 +183,17 @@ var Periodes = (function () {
 		document.addEventListener('mousedown', function (e) {
 			clicAbsorbe = false;
 			if (pop.contains(e.target)) { return; }
-			if (barre && e.button === 0 && $(e.target).closest('#calendrier .jour').length) { return; }
+			if (barre && e.button === 0 && e.target.closest('#calendrier .jour')) { return; }
 			fermer();
 		}, true);
-		$(document).on('keydown', function (e) { if (e.key === 'Escape') { fermer(); } });
+		document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { fermer(); } });
 		// défilement et redimensionnement (clavier virtuel compris) déplacent
 		// le popover au lieu de le fermer : au doigt, on fait souvent défiler
 		// pour atteindre le dernier jour
-		$(window).on('resize scroll', placerPop).on('blur beforeprint', fermer);
+		window.addEventListener('resize', placerPop);
+		window.addEventListener('scroll', placerPop);
+		window.addEventListener('blur', fermer);
+		window.addEventListener('beforeprint', fermer);
 	}
 
 	// aCote : à droite (ou à gauche) du jour plutôt que dessous, pour ne pas
@@ -270,7 +263,7 @@ var Periodes = (function () {
 	}
 	function effacerSel() {
 		sel = null;
-		$(cal).find('.periode-sel').removeClass('periode-sel');
+		cal.querySelectorAll('.periode-sel').forEach(function (jour) { jour.classList.remove('periode-sel'); });
 	}
 
 	function titreSel() {
@@ -323,7 +316,7 @@ var Periodes = (function () {
 
 	// fond des jours sélectionnés, via detailsjour.js (localStorage jourcouleurs)
 	function colorierFond(nom) {
-		joursSel().forEach(function (j) { jourChangerCouleur(j.el.id.slice(2), nom); });
+		joursChangerCouleur(joursSel().map(function (j) { return j.el.id.slice(2); }), nom);
 		fermer();
 	}
 
@@ -333,11 +326,12 @@ var Periodes = (function () {
 		barre.titreFond.textContent = js.length > 1
 			? t('Fond des ' + js.length + ' jours', 'Background of the ' + js.length + ' days')
 			: t('Fond du jour', 'Day background');
-		var communs = js.map(function (j) { return jourCouleurList[j.el.id.slice(2)] || ''; });
+		var couleurs = Stockage.donnees().jourcouleurs;
+		var communs = js.map(function (j) { return couleurs[j.el.id.slice(2)] || ''; });
 		var commun = communs.every(function (c) { return c === communs[0]; }) ? communs[0] : null;
-		$(barre.fond).children().each(function () {
-			this.setAttribute('aria-pressed', this.dataset.couleur === commun ? 'true' : 'false');
-		});
+		for (var pastille of barre.fond.children) {
+			pastille.setAttribute('aria-pressed', pastille.dataset.couleur === commun ? 'true' : 'false');
+		}
 	}
 
 	// barre ouverte : le jour pointé devient l'autre bout de la sélection
@@ -348,37 +342,44 @@ var Periodes = (function () {
 	}
 
 	function brancherSelection() {
-		$(cal).on('mousedown', '.jour', function (e) {
-			if (e.which !== 1 || $(cal).hasClass('pinceau')) { return; }
-			var c = cleJour(this);
+		cal.addEventListener('mousedown', function (e) {
+			var jour = e.target.closest('.jour');
+			if (!jour || e.button !== 0 || cal.classList.contains('pinceau')) { return; }
+			var c = cleJour(jour);
 			if (barre) {
 				e.preventDefault(); // garde le focus du libellé, pas d'édition du jour
 				clicAbsorbe = true;
-				etendre(this);
+				etendre(jour);
 				return;
 			}
 			if (e.shiftKey && ancre) {
 				e.preventDefault();
 				poser(ancre, c);
 				clicAbsorbe = true;
-				ouvrirBarre(this);
+				ouvrirBarre(jour);
 				return;
 			}
-			if (!$(e.target).closest('.numero_jour, .nom_jour').length) { return; }
+			if (!e.target.closest('.numero_jour, .nom_jour')) { return; }
 			e.preventDefault(); // pas de sélection de texte pendant le glisser
 			ancre = c;
-			dernierJour = this;
+			dernierJour = jour;
 			glisse = true;
 			poser(c, c);
-		}).on('mouseover', '.jour', function () {
-			if (!glisse) { return; }
-			dernierJour = this;
-			poser(ancre, cleJour(this));
-		}).on('click', '.bande', function (e) {
-			e.stopPropagation();
-			signaler(+this.dataset.periode, true);
 		});
-		$(document).on('mouseup', function () {
+		cal.addEventListener('mouseover', function (e) {
+			if (!glisse) { return; }
+			var jour = e.target.closest('.jour');
+			if (!jour) { return; }
+			dernierJour = jour;
+			poser(ancre, cleJour(jour));
+		});
+		cal.addEventListener('click', function (e) {
+			var bande = e.target.closest('.bande');
+			if (!bande) { return; }
+			e.stopPropagation();
+			signaler(+bande.dataset.periode, true);
+		});
+		document.addEventListener('mouseup', function () {
 			if (!glisse) { return; }
 			glisse = false;
 			clicAbsorbe = true;
@@ -419,6 +420,8 @@ var Periodes = (function () {
 	}
 
 	function majListe() {
+		liste.textContent = '';
+		if (!jours.length) { return; }
 		var debut = jours[0].cle, fin = jours[jours.length - 1].cle;
 		var visibles = periodes.map(function (p, i) { return i; }).filter(function (i) {
 			return periodes[i].f >= debut && periodes[i].d <= fin;
@@ -426,7 +429,6 @@ var Periodes = (function () {
 			var x = periodes[a], y = periodes[b];
 			return x.d < y.d ? -1 : x.d > y.d ? 1 : a - b;
 		});
-		liste.innerHTML = '';
 		visibles.forEach(function (i) {
 			var p = periodes[i];
 			var li = el('li');
@@ -485,20 +487,12 @@ var Periodes = (function () {
 
 	// ---------- API ----------
 
-	function indexerJours() {
-		jours = $(cal).find('.jour').map(function () { return { el: this, cle: cleJour(this) }; }).get();
-	}
-
-	function init() {
-		cal = document.getElementById('calendrier');
-		indexerJours();
-		if (!jours.length) { return; }
-		periodes = charger();
+	function init(calendrier, surDessin) {
+		cal = calendrier;
+		apresDessin = surDessin;
 		creerPop();
 		creerPanneau();
 		brancherSelection();
-		dessiner();
-		majListe();
 	}
 
 	// Les jours affichés ont été remplacés (calendrier.js) : abandonne la
@@ -508,18 +502,20 @@ var Periodes = (function () {
 		glisse = clicAbsorbe = false;
 		ancre = dernierJour = null;
 		focaliser(null);
-		indexerJours();
+		jours = Array.from(cal.querySelectorAll('.jour'), function (jour) {
+			return { el: jour, cle: cleJour(jour) };
+		});
 		periodes = charger();
 		dessiner();
 		majListe();
 	}
 
-	// Réinitialiser : toutes les périodes, tous semestres confondus, comme
-	// les annotations
+	// Réinitialiser : actualise les bandes après l'effacement des personnalisations.
 	function effacer() {
 		fermer();
 		periodes = [];
-		changer();
+		dessiner();
+		majListe();
 	}
 
 	// copie des périodes enregistrées, tous semestres (export, commandes.js)
@@ -529,5 +525,3 @@ var Periodes = (function () {
 
 	return { init: init, changerSemestre: changerSemestre, effacer: effacer, lister: lister, libelleDates: libPeriode };
 })();
-
-$(document).ready(Periodes.init);

@@ -190,23 +190,26 @@ var Calendrier = (function () {
 		$id('calendrier').innerHTML = c.html;
 	}
 
-	function poserFeries() { jourSetCustomization(courant.feries, true); }
+	function cheminTitre(titre) { return courant.lien(titre, 0); }
 
-	// Doit s'exécuter dans le <body>, après #calendrier et après le chargement de
-	// detailsjour.js : son handler ready (annotations du localStorage) passe avant
-	// celui des jours fériés, qui ont le dernier mot comme dans la version Go.
-	function afficher() {
+	function init() {
+		var cal = $id('calendrier');
+		Commandes.init();
+		Langue.init();
+		detailsJourInit(cal);
+		Periodes.init(cal, NoirEtBlanc.reperer);
+		NoirEtBlanc.init(cal);
 		[['precedent', t('Semestre précédent', 'Previous half-year')], ['suivant', t('Semestre suivant', 'Next half-year')]].forEach(function (n) {
 			$id(n[0]).title = n[1];
 			$id(n[0]).setAttribute('aria-label', n[1]);
 		});
-		dessiner();
+		rendreSemestre();
 
 		// Titre saisi : reporté dans l'URL (sans entrée d'historique), dans
 		// l'URL affichée et dans les liens de navigation. Une seule ligne.
 		var titre = $id('titre');
 		titre.addEventListener('input', function () {
-			var t = titre.textContent.trim(), p = courant.lien(t, 0);
+			var t = titre.textContent.trim(), p = cheminTitre(t);
 			history.replaceState(null, '', p);
 			majUrl(p);
 			majLiens(t);
@@ -214,10 +217,7 @@ var Calendrier = (function () {
 		titre.addEventListener('keydown', function (e) {
 			if (e.key === 'Enter') { e.preventDefault(); titre.blur(); }
 		});
-		$(document).ready(function () {
-			poserFeries();
-			brancherNavigation();
-		});
+		brancherNavigation();
 	}
 
 	// Changement de semestre sans recharger la page, donc sans requête. Les
@@ -247,20 +247,25 @@ var Calendrier = (function () {
 		if (a && document.body.contains(a) && a.matches('[contenteditable], input')) { a.blur(); }
 	}
 
-	// Les écouteurs sont posés sur #calendrier, qui est conservé ; seul son
-	// contenu est refait. noir-et-blanc.js observe ce contenu et suit seul.
-	function changerSemestre() {
+	// Même rendu au démarrage et à la navigation. Les fériés ont le dernier
+	// mot sur le texte des jours, comme dans la version Go.
+	function rendreSemestre() {
+		Stockage.relire();
 		dessiner();
-		jourPersonnaliser();
+		jourPersonnaliser($id('calendrier'));
+		jourSetCustomization(courant.feries, true);
 		Periodes.changerSemestre();
-		poserFeries();
-		// ferme la palette du clic droit et refait la mise à l'échelle
-		// (index.html) : la légende noir et blanc change la hauteur de la page
+	}
+
+	function changerSemestre() {
+		rendreSemestre();
+		// Ferme la palette du clic droit et recalcule la mise à l'échelle.
 		window.dispatchEvent(new Event('resize'));
 	}
 
 	return {
-		afficher: afficher,
+		init: init,
+		cheminTitre: cheminTitre,
 		construire: construire,
 		analyserChemin: analyserChemin,
 		joursFeries: joursFeries,

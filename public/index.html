@@ -8,7 +8,7 @@
 	<meta name="keywords" content="calendrier, semestre, imprimable, simple">
 	<title>Calendrier semestriel</title>
 
-	<script src="https://code.jquery.com/jquery-4.0.0.min.js" integrity="sha384-fgGyf7Mo7DURSOMnOy7ed+dkq5Job205Gnzu6QIg0BOHKaqt4D76Dt8VlDCzcMHV" crossorigin="anonymous"></script>
+	<script src="/static/js/calendrier.de/stockage.js"></script>
 	<script src="/static/js/calendrier.de/langue.js"></script>
 	<script src="/static/js/calendrier.de/detailsjour.js"></script>
 	<script src="/static/js/calendrier.de/calendrier.js"></script>
@@ -43,7 +43,7 @@
 	</header>
 
 	<main id="calendrier"></main>
-	<script>Calendrier.afficher();</script>
+	<script>Calendrier.init();</script>
 	<script>
 	// Écran : grossit le calendrier (proportions conservées) jusqu'à la
 	// hauteur de la fenêtre, limité par la largeur, jamais sous la taille

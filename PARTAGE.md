@@ -9,8 +9,8 @@ Une personne prépare un calendrier puis le partage en lecture seule : quiconque
 ## Point de départ (état du code)
 
 - Site 100 % statique sur Netlify, sans serveur ni base de données.
-- Les personnalisations sont dans le localStorage du navigateur, sous quatre clés globales : `jourdetails` (textes des jours), `jourcouleurs` (fonds de jour), `moislibelles` (libellés de mois), `jourbandes` (périodes). Voir `detailsjour.js` et `periodes.js`.
-- Ces clés ne sont pas rattachées à un calendrier : un navigateur n'a qu'un seul jeu d'annotations, partagé par tous les titres et tous les semestres. La notion de « calendrier » comme objet nommé n'existe pas encore.
+- Le localStorage contient une clé `calendrier` avec les textes des jours, leurs fonds, les libellés de mois et les périodes. Les anciennes clés sont reprises à la première sauvegarde. Voir `stockage.js`.
+- Un navigateur a un seul jeu de personnalisations, utilisé par tous les titres et tous les semestres.
 - Le titre vit dans l'URL (`/Claire/2026/04`), pas dans le stockage.
 
 ## Questions ouvertes

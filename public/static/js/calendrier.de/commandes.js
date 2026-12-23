@@ -12,7 +12,7 @@
 // liste des périodes, periodes.js).
 //
 // Format du fichier JSON (version 1). Les dates sont au format ISO, découplées
-// des clés du localStorage (jjmmaaaa, mmaaaa, aaaammjj) :
+// des identifiants internes (jjmmaaaa, mmaaaa, aaaammjj) :
 //   {
 //     "format": "calendrier.de",
 //     "version": 1,
@@ -77,14 +77,14 @@ var Commandes = (function () {
 	function blanc(s) { return String(s).replace(/ /g, ' ').trim() === ''; }
 
 	function exporterDonnees() {
-		var jours = {}, mois = {};
-		$.each(jourdetailList, function (id, texte) {
+		var jours = {}, mois = {}, donnees = Stockage.donnees();
+		Object.entries(donnees.jourdetails).forEach(function ([id, texte]) {
 			if (/^\d{8}$/.test(id) && !blanc(texte)) { (jours[isoJour(id)] = jours[isoJour(id)] || {}).texte = texte; }
 		});
-		$.each(jourCouleurList, function (id, nom) {
+		Object.entries(donnees.jourcouleurs).forEach(function ([id, nom]) {
 			if (/^\d{8}$/.test(id) && couleurHex(nom)) { (jours[isoJour(id)] = jours[isoJour(id)] || {}).couleur = nom; }
 		});
-		$.each(moisLibelleList, function (id, libelle) {
+		Object.entries(donnees.moislibelles).forEach(function ([id, libelle]) {
 			if (/^\d{6}$/.test(id)) { mois[isoMois(id)] = libelle; }
 		});
 		return {
@@ -122,14 +122,14 @@ var Commandes = (function () {
 		}
 		var r = { format: 'JSON', titre: typeof d.titre === 'string' ? d.titre.trim() : '', jourdetails: {}, jourcouleurs: {}, moislibelles: {}, jourbandes: [] };
 		if (objet(d.jours)) {
-			$.each(d.jours, function (iso, j) {
+			Object.entries(d.jours).forEach(function ([iso, j]) {
 				if (!RE_JOUR.test(iso) || !objet(j)) { return; }
 				if (typeof j.texte === 'string' && !blanc(j.texte)) { r.jourdetails[idJour(iso)] = j.texte; }
 				if (couleurHex(j.couleur)) { r.jourcouleurs[idJour(iso)] = j.couleur; }
 			});
 		}
 		if (objet(d.mois)) {
-			$.each(d.mois, function (iso, libelle) {
+			Object.entries(d.mois).forEach(function ([iso, libelle]) {
 				if (RE_MOIS.test(iso) && typeof libelle === 'string') { r.moislibelles[idMois(iso)] = libelle.trim(); }
 			});
 		}
@@ -181,12 +181,12 @@ var Commandes = (function () {
 	}
 
 	function exporterICal() {
-		var jours = {};
-		$.each(jourdetailList, function (id, texte) {
+		var jours = {}, donnees = Stockage.donnees();
+		Object.entries(donnees.jourdetails).forEach(function ([id, texte]) {
 			if (/^\d{8}$/.test(id) && !blanc(texte)) { jours[id] = texte; }
 		});
 		var titre = document.getElementById('titre').textContent.trim();
-		telecharger(nomFichier(titre, 'ics'), ICal.ecrire(jours, jourCouleurList, Periodes.lister(), titre), 'text/calendar');
+		telecharger(nomFichier(titre, 'ics'), ICal.ecrire(jours, donnees.jourcouleurs, Periodes.lister(), titre), 'text/calendar');
 	}
 
 	// Le sélecteur de fichier exige un geste de l'utilisateur : appelé
@@ -204,7 +204,7 @@ var Commandes = (function () {
 				else { r = lireDonnees(texte); }
 			} catch (e) { alert(e.message); return; }
 			var contenu = [
-				nombre(Object.keys($.extend({}, r.jourdetails, r.jourcouleurs)).length, t('jour annoté', 'annotated day'), t('jours annotés', 'annotated days')),
+				nombre(Object.keys({ ...r.jourdetails, ...r.jourcouleurs }).length, t('jour annoté', 'annotated day'), t('jours annotés', 'annotated days')),
 				nombre(r.jourbandes.length, t('période', 'period'), t('périodes', 'periods')),
 				nombre(Object.keys(r.moislibelles).length, t('libellé de mois', 'month label'), t('libellés de mois', 'month labels')),
 				r.titre ? t('titre « ' + r.titre + ' »', 'title “' + r.titre + '”') : '',
@@ -227,23 +227,34 @@ var Commandes = (function () {
 
 	// ajout : fusion avec l'existant (voir l'en-tête), sinon remplacement
 	function appliquer(r, ajout) {
+		var chemin = null;
+		if (r.titre !== null && (r.titre || !ajout)) {
+			try { chemin = Calendrier.cheminTitre(r.titre); }
+			catch (e) {
+				alert(t("Le titre importé ne peut pas être placé dans l'adresse.", 'The imported title cannot be used in the page address.'));
+				return;
+			}
+		}
+
+		var existant = ajout ? Stockage.lire() : Stockage.vide();
 		var donnees = {
-			jourdetails: ajout ? $.extend({}, jourdetailList, r.jourdetails) : r.jourdetails,
-			jourcouleurs: ajout ? $.extend({}, jourCouleurList, r.jourcouleurs) : r.jourcouleurs,
-			moislibelles: ajout ? $.extend({}, moisLibelleList, r.moislibelles) : r.moislibelles,
-			jourbandes: ajout ? Periodes.lister().concat(r.jourbandes) : r.jourbandes
+			jourdetails: { ...existant.jourdetails, ...r.jourdetails },
+			jourcouleurs: { ...existant.jourcouleurs, ...r.jourcouleurs },
+			moislibelles: { ...existant.moislibelles, ...r.moislibelles },
+			jourbandes: existant.jourbandes.concat(r.jourbandes)
 		};
 		try {
-			$.each(donnees, function (cle, v) {
-				if ($.isEmptyObject(v)) { localStorage.removeItem(cle); }
-				else { localStorage.setItem(cle, JSON.stringify(v)); }
-			});
+			Stockage.enregistrer(donnees);
 		} catch (e) {
-			alert(t("Import impossible : le stockage local du navigateur n'est pas disponible.", 'Import failed: the browser local storage is not available.'));
+			alert(t("Import impossible : le stockage local du navigateur n'est pas disponible ou est plein.", 'Import failed: browser storage is unavailable or full.'));
 			return;
 		}
-		// le rechargement relit ensuite le stockage, et le titre dans l'URL
-		if (r.titre !== null && (r.titre || !ajout)) { poserTitre(r.titre); }
+
+		// Appliquer le titre après la sauvegarde, puis relire l'état enregistré.
+		if (chemin !== null) {
+			try { history.replaceState(null, '', chemin); }
+			catch (e) { location.replace(chemin); return; }
+		}
 		location.reload();
 	}
 
@@ -422,8 +433,8 @@ var Commandes = (function () {
 
 	function activer(i) {
 		actif = i;
-		$(liste).children('[role="option"]').each(function (k) {
-			this.setAttribute('aria-selected', k === i ? 'true' : 'false');
+		liste.querySelectorAll('[role="option"]').forEach(function (option, k) {
+			option.setAttribute('aria-selected', k === i ? 'true' : 'false');
 		});
 		if (visibles.length) { champ.setAttribute('aria-activedescendant', 'palette-commandes-' + i); }
 		else { champ.removeAttribute('aria-activedescendant'); }
@@ -501,5 +512,3 @@ var Commandes = (function () {
 
 	return { init: creer, lireDonnees: lireDonnees, exporterDonnees: exporterDonnees, ajouter: ajouter, proposer: proposer, saisir: saisir };
 })();
-
-$(document).ready(Commandes.init);

@@ -40,13 +40,12 @@ var Langue = (function () {
 		location.reload();
 	}
 
-	document.documentElement.lang = code;
-	// Commandes est défini par un script chargé après celui-ci
-	$(function () {
+	function init() {
 		Commandes.ajouter(function () {
 			return code === 'en' ? 'Langue : français' : 'Language: English';
 		}, function () { choisir(code === 'en' ? 'fr' : 'en'); });
-	});
+	}
 
-	return { code: code, t: t, choisir: choisir };
+	document.documentElement.lang = code;
+	return { init: init, code: code, t: t, choisir: choisir };
 })();

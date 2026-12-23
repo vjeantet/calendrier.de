@@ -1,7 +1,3 @@
-var jourdetailList = {} ;
-var jourCouleurList = {} ;
-var moisLibelleList = {} ;
-
 // Palette du clic droit : couleurs système Apple (mode clair). Le stockage
 // conserve la clé et non la valeur, pour pouvoir retoucher une teinte sans
 // invalider les jours déjà coloriés.
@@ -25,175 +21,89 @@ function nomCouleur(cle)
 	return Langue.t(cle, NOMS_COULEURS_EN[cle] || cle) ;
 }
 
-// Personnalisations du semestre affiché, relues dans le stockage : un autre
-// onglet a pu les modifier. Au chargement, puis à chaque changement de semestre
-// (calendrier.js).
-function jourPersonnaliser()
+// Personnalisations du semestre affiché.
+function jourPersonnaliser(cal)
 {
-	jourdetailList = storageGetJSON('jourdetails') ;
-	jourSetCustomization(jourdetailList) ;
-	jourCouleurList = storageGetJSON('jourcouleurs') ;
-	$.each(jourCouleurList, jourAppliquerCouleur) ;
-	moisLibelleAppliquer() ;
-
-	var today = new Date();
-	var dd = today.getDate();
-	var mm = today.getMonth()+1; //January is 0!
-	var yyyy = today.getFullYear();
-
-	if(dd<10) {
-	    dd='0'+dd
-	} 
-
-	if(mm<10) {
-	    mm='0'+mm
-	} 
-
-	$('#j-'+dd+mm+yyyy).addClass("today") ;
-	$('#j-'+dd+mm+yyyy).on('click', function(e) {
-      $( this ).toggleClass("today today_off"); //you can list several class names 
-      e.preventDefault();
-    });
-}
-
-$( document ).ready(function() {
-	jourPersonnaliser() ;
-	paletteInit() ;
-	moisLibelleInit() ;
-
-	$('body').on('focus', '[contenteditable]', function() {
-	    var $this = $(this);
-	    $this.data('before', $this.html());
-		jourTextChange(this.dataset.jour,$this.text()) ;
-	}).on('blur keyup paste', '[contenteditable]', function() {
-	    var $this = $(this);
-	    if ($this.data('before') !== $this.html()) {
-	        $this.data('before', $this.html());
-	        $this.trigger('change');
-	    }
-		jourTextChange(this.dataset.jour,$this.text()) ;
-	});
-});
-	
-	
-function jourTextChange(id,text)
-{
-	// titre, année, nom de mois : éditables mais sans attribut jour
-	if (!id) { return ; }
-	jourdetailList[id] = text ;
-	storageSetJSON('jourdetails', jourdetailList) ;
-}
-	
-// Stockage : localStorage, un objet JSON par clé ("jourdetails",
-// "jourcouleurs", "moislibelles"). Objet vide : la clé est retirée.
-// localStorage indisponible (stockage bloqué, quota) : les modifications
-// restent visibles jusqu'au rechargement ou au changement de semestre, sans
-// être conservées.
-function storageGetJSON(name){
-	var brut = null ;
-	try { brut = localStorage.getItem(name) ; } catch (e) {}
-	if (brut === null) { brut = cookieMigrer(name) ; }
-	if (brut !== null)
-	{
-		try {
-			var v = JSON.parse(brut) ;
-			if (v && typeof v === 'object') { return v ; }
-		} catch (e) {}
+	var donnees = Stockage.donnees() ;
+	jourSetCustomization(donnees.jourdetails) ;
+	for (var [id, couleur] of Object.entries(donnees.jourcouleurs)) {
+		jourAppliquerCouleur(id, couleur) ;
 	}
-	return {} ;
-}
+	cal.querySelectorAll('.nom_mois[data-mois]').forEach(function(mois) {
+		mois.dataset.defaut = mois.textContent ;
+		var libelle = donnees.moislibelles[mois.dataset.mois] ;
+		if (typeof libelle === 'string') { mois.textContent = libelle ; }
+	}) ;
 
-function storageSetJSON(name, data){
-	try {
-		if ($.isEmptyObject(data)) { localStorage.removeItem(name) ; }
-		else { localStorage.setItem(name, JSON.stringify(data)) ; }
-	} catch (e) {}
-}
-
-// Reprise unique des données des versions précédentes, stockées en cookie
-// au format de jquery-cookie 1.3.1 : nom et valeur encodés par
-// encodeURIComponent, '+' lu comme espace, valeur entre guillemets
-// (RFC 2068) déséchappée. Le cookie n'est supprimé qu'une fois la valeur
-// recopiée dans localStorage.
-function cookieMigrer(name){
-	var value = cookieGet(name) ;
-	if (value === null) { return null ; }
-	try {
-		localStorage.setItem(name, value) ;
-		document.cookie = encodeURIComponent(name) + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax' ;
-	} catch (e) {}
-	return value ;
-}
-
-function cookieGet(name){
-	var cookies = document.cookie ? document.cookie.split('; ') : [] ;
-	for (var i = 0; i < cookies.length; i++) {
-		var parts = cookies[i].split('=') ;
-		try {
-			if (decodeURIComponent(parts.shift().replace(/\+/g, ' ')) !== name) { continue ; }
-			var value = decodeURIComponent(parts.join('=').replace(/\+/g, ' ')) ;
-		} catch (e) { continue ; } // cookie tiers mal encodé
-		if (value.indexOf('"') === 0) {
-			value = value.slice(1, -1).replace(/\\"/g, '"').replace(/\\\\/g, '\\') ;
-		}
-		return value ;
+	var date = new Date() ;
+	var jour = String(date.getDate()).padStart(2, '0') ;
+	var mois = String(date.getMonth() + 1).padStart(2, '0') ;
+	var aujourdhui = document.getElementById('j-' + jour + mois + date.getFullYear()) ;
+	if (aujourdhui) {
+		aujourdhui.classList.add('today') ;
+		aujourdhui.addEventListener('click', function(e) {
+			this.classList.toggle('today') ;
+			this.classList.toggle('today_off') ;
+			e.preventDefault() ;
+		}) ;
 	}
-	return null ;
 }
 
-function jourSetCustomization(jours_list,dayoff)
+function detailsJourInit(cal)
 {
-	dayoff = typeof dayoff !== 'undefined' ? dayoff : false;
-	$.each(jours_list, function(jour, text) {
-		$('[data-jour="'+jour+'"]').text(text) ;
-		if (dayoff == true)
-		{
-			$('[data-jour="'+jour+'"]').addClass('locked');
-			$('#j-'+jour).addClass('ferie');			
+	paletteInit(cal) ;
+	cal.addEventListener('input', function(e) {
+		var cible = e.target ;
+		var id = cible.dataset.jour ;
+		if (id) {
+			var texte = cible.textContent ;
+			Stockage.modifier(function(donnees) { donnees.jourdetails[id] = texte ; }) ;
+		} else if (cible.dataset.mois) {
+			enregistrerMois(cible) ;
 		}
-	});
+	}) ;
+	cal.addEventListener('focusout', function(e) {
+		if (e.target.dataset.mois) { enregistrerMois(e.target) ; }
+	}) ;
+	cal.addEventListener('keydown', function(e) {
+		if (e.target.dataset.mois && e.key === 'Enter') { e.preventDefault() ; e.target.blur() ; }
+	}) ;
+}
+
+function jourSetCustomization(jours, ferie)
+{
+	for (var [id, texte] of Object.entries(jours)) {
+		var jour = document.getElementById('j-' + id) ;
+		if (!jour) { continue ; }
+		var annotation = jour.querySelector('[data-jour]') ;
+		annotation.textContent = texte ;
+		if (ferie) {
+			annotation.classList.add('locked') ;
+			jour.classList.add('ferie') ;
+		}
+	}
 }
 
 function jourDeleteCustomization()
 {
-	$('[data-jour]').not('.locked').text('') ;
-	jourdetailList = {} ;
-	storageSetJSON('jourdetails', jourdetailList) ;
-	$.each(jourCouleurList, function(id) { jourAppliquerCouleur(id, null) ; }) ;
-	jourCouleurList = {} ;
-	storageSetJSON('jourcouleurs', jourCouleurList) ;
-	$('.nom_mois[data-mois]').each(function() { this.textContent = this.dataset.defaut ; }) ;
-	moisLibelleList = {} ;
-	storageSetJSON('moislibelles', moisLibelleList) ;
-	if (typeof Periodes !== 'undefined') { Periodes.effacer() ; }
+	var cal = document.getElementById('calendrier') ;
+	cal.querySelectorAll('[data-jour]:not(.locked)').forEach(function(jour) { jour.textContent = '' ; }) ;
+	cal.querySelectorAll('.jour.colore').forEach(function(jour) { jourAppliquerCouleur(jour.id.slice(2), null) ; }) ;
+	cal.querySelectorAll('.nom_mois[data-mois]').forEach(function(mois) { mois.textContent = mois.dataset.defaut ; }) ;
+	Stockage.modifier(function(donnees) { Object.assign(donnees, Stockage.vide()) ; }) ;
+	Periodes.effacer() ;
 }
 
-// Libellés de mois renommés, indexés par "mmaaaa" : un renommage ne vaut
-// que pour ce mois-là. Un libellé égal au nom par défaut n'est pas stocké ;
-// un libellé vidé l'est (chaîne vide).
-function moisLibelleAppliquer()
+// Un libellé égal au nom par défaut n'est pas stocké. Un libellé vidé l'est.
+function enregistrerMois(mois)
 {
-	moisLibelleList = storageGetJSON('moislibelles') ;
-	$('.nom_mois[data-mois]').each(function() {
-		this.dataset.defaut = this.textContent ;
-		var libelle = moisLibelleList[this.dataset.mois] ;
-		if (typeof libelle === 'string') { this.textContent = libelle ; }
-	}) ;
-}
-
-function moisLibelleInit()
-{
-	$('#calendrier').on('input blur', '.nom_mois[data-mois]', function() {
-		var libelle = this.textContent.trim() ;
-		if (libelle === this.dataset.defaut) {
-			delete moisLibelleList[this.dataset.mois] ;
-		} else {
-			moisLibelleList[this.dataset.mois] = libelle ;
-		}
-		storageSetJSON('moislibelles', moisLibelleList) ;
-	}).on('keydown', '.nom_mois[data-mois]', function(e) {
-		// une seule ligne : Entrée valide au lieu d'insérer un saut de ligne
-		if (e.key === 'Enter') { e.preventDefault() ; this.blur() ; }
+	var id = mois.dataset.mois ;
+	var libelle = mois.textContent.trim() ;
+	var valeur = libelle === mois.dataset.defaut ? undefined : libelle ;
+	if (Stockage.donnees().moislibelles[id] === valeur) { return ; }
+	Stockage.modifier(function(donnees) {
+		if (valeur === undefined) { delete donnees.moislibelles[id] ; }
+		else { donnees.moislibelles[id] = valeur ; }
 	}) ;
 }
 
@@ -222,17 +132,22 @@ function jourAppliquerCouleur(id, nom)
 	}
 }
 
-function jourChangerCouleur(id, nom)
+function joursChangerCouleur(ids, nom)
 {
-	jourAppliquerCouleur(id, nom) ;
-	if (couleurHex(nom)) { jourCouleurList[id] = nom ; } else { delete jourCouleurList[id] ; }
-	storageSetJSON('jourcouleurs', jourCouleurList) ;
+	ids.forEach(function(id) { jourAppliquerCouleur(id, nom) ; }) ;
+	var colorie = couleurHex(nom) ;
+	Stockage.modifier(function(donnees) {
+		for (var id of ids) {
+			if (colorie) { donnees.jourcouleurs[id] = nom ; }
+			else { delete donnees.jourcouleurs[id] ; }
+		}
+	}) ;
 }
 
 // Popover de choix de couleur, ouvert au clic droit sur un jour.
 // Rattaché à <html> et non à <body> : le zoom posé sur <body> (mise à
 // l'échelle écran) fausserait le positionnement en coordonnées viewport.
-function paletteInit()
+function paletteInit(cal)
 {
 	var pal = document.createElement('div') ;
 	pal.id = 'palette-jour' ;
@@ -268,10 +183,10 @@ function paletteInit()
 
 	function ouvrir(jourEl, x) {
 		jourCourant = jourEl.id.slice(2) ;
-		var actuel = jourCouleurList[jourCourant] || '' ;
-		$(pal).children().each(function() {
-			this.setAttribute('aria-pressed', this.dataset.couleur === actuel ? 'true' : 'false') ;
-		}) ;
+		var actuel = Stockage.donnees().jourcouleurs[jourCourant] || '' ;
+		for (var pastille of pal.children) {
+			pastille.setAttribute('aria-pressed', pastille.dataset.couleur === actuel ? 'true' : 'false') ;
+		}
 		pal.hidden = false ;
 		var r = jourEl.getBoundingClientRect() ;
 		var vw = document.documentElement.clientWidth ;
@@ -288,30 +203,39 @@ function paletteInit()
 		if (sel) { sel.focus({ preventScroll: true }) ; }
 	}
 
-	$('#calendrier').on('contextmenu', '.jour', function(e) {
+	cal.addEventListener('contextmenu', function(e) {
+		var jour = e.target.closest('.jour') ;
+		if (!jour) { return ; }
 		e.preventDefault() ;
-		ouvrir(this, e.clientX) ;
+		ouvrir(jour, e.clientX) ;
 	}) ;
 
-	$(pal).on('click', '.pastille', function() {
-		var nom = this.dataset.couleur || null ;
-		if (jourCourant) { jourChangerCouleur(jourCourant, nom) ; }
+	pal.addEventListener('click', function(e) {
+		var pastille = e.target.closest('.pastille') ;
+		if (!pastille) { return ; }
+		var nom = pastille.dataset.couleur || null ;
+		if (jourCourant) { joursChangerCouleur([jourCourant], nom) ; }
 		pinceau = nom ;
-		$('#calendrier').toggleClass('pinceau', pinceau !== null) ;
+		cal.classList.toggle('pinceau', pinceau !== null) ;
 		fermer() ;
 	}) ;
 
-	$('#calendrier').on('click', '.jour', function() {
-		if (!pinceau || clicFermeture) { return ; }
-		var id = this.id.slice(2) ;
-		jourChangerCouleur(id, jourCouleurList[id] === pinceau ? null : pinceau) ;
+	cal.addEventListener('click', function(e) {
+		if (!pinceau || clicFermeture || e.target.closest('.bande')) { return ; }
+		var jour = e.target.closest('.jour') ;
+		if (!jour) { return ; }
+		var id = jour.id.slice(2) ;
+		joursChangerCouleur([id], Stockage.donnees().jourcouleurs[id] === pinceau ? null : pinceau) ;
 	}) ;
 
-	$(document).on('mousedown', function(e) {
+	document.addEventListener('mousedown', function(e) {
 		clicFermeture = !pal.hidden && !pal.contains(e.target) ;
 		if (!pal.contains(e.target)) { fermer() ; }
-	}).on('keydown', function(e) {
+	}) ;
+	document.addEventListener('keydown', function(e) {
 		if (e.key === 'Escape') { fermer() ; }
 	}) ;
-	$(window).on('resize scroll blur beforeprint', fermer) ;
+	for (var evenement of ['resize', 'scroll', 'blur', 'beforeprint']) {
+		window.addEventListener(evenement, fermer) ;
+	}
 }

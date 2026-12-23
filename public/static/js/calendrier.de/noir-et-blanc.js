@@ -32,7 +32,7 @@ var NoirEtBlanc = (function () {
 	];
 
 	var mode = lire();
-	var cal, legende, obs;
+	var cal, legende;
 
 	function connu(m) { return MODES.some(function (x) { return x.cle === m; }); }
 
@@ -70,22 +70,20 @@ var NoirEtBlanc = (function () {
 	}
 
 	// Libellés (etiquettes) ou lettres et légende (legende), posés dans le
-	// premier jour de chaque segment, au droit du rail de la bande. Observateur
-	// coupé pendant ce temps : nos ajouts ne doivent pas relancer reperer().
+	// premier jour de chaque segment, au droit du rail de la bande.
 	function reperer() {
-		obs.disconnect();
-		$(cal).find('.nb-etiquette, .nb-lettre').remove();
+		cal.querySelectorAll('.nb-etiquette, .nb-lettre').forEach(function (repere) { repere.remove(); });
 		legende.textContent = '';
 		if (mode === 'etiquettes' || mode === 'legende') {
 			var periodes = Periodes.lister(), lettres = {}, ordre = [];
-			$(cal).find('.mois').each(function () {
+			cal.querySelectorAll('.mois').forEach(function (mois) {
 				var segs = {};
-				$(this).find('.bande').each(function () {
-					var i = this.dataset.periode;
-					this.classList.toggle('sans-libelle', !periodes[i].l);
-					if (segs[i]) { segs[i].n++; } else { segs[i] = { bande: this, n: 1 }; }
+				mois.querySelectorAll('.bande').forEach(function (bande) {
+					var i = bande.dataset.periode;
+					bande.classList.toggle('sans-libelle', !periodes[i].l);
+					if (segs[i]) { segs[i].n++; } else { segs[i] = { bande: bande, n: 1 }; }
 				});
-				$.each(segs, function (i, s) {
+				Object.entries(segs).forEach(function ([i, s]) {
 					var rail = ' ' + /rail-\d/.exec(s.bande.className)[0];
 					var e;
 					if (mode === 'etiquettes') {
@@ -107,19 +105,13 @@ var NoirEtBlanc = (function () {
 				legende.appendChild(li);
 			});
 		}
-		obs.observe(cal, { childList: true, subtree: true });
 	}
 
-	function init() {
-		cal = document.getElementById('calendrier');
-		if (!cal) { return; }
+	function init(calendrier) {
+		cal = calendrier;
 		legende = document.createElement('div');
 		legende.id = 'legende-periodes';
 		cal.after(legende);
-		// un dessin des bandes (periodes.js) est synchrone : ses mutations
-		// arrivent en un seul appel
-		obs = new MutationObserver(reperer);
-		reperer();
 	}
 
 	// dès le chargement du script (dans <head>) : pas d'affichage en couleur
@@ -128,8 +120,5 @@ var NoirEtBlanc = (function () {
 	MODES.forEach(function (m) {
 		Commandes.ajouter(m.libelle, function () { choisir(m.cle); });
 	});
-	// après Periodes.init : les bandes sont dessinées
-	$(document).ready(init);
-
-	return { choisir: choisir };
+	return { init: init, reperer: reperer, choisir: choisir };
 })();
