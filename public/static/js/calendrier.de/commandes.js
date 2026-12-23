@@ -277,11 +277,31 @@ var Commandes = (function () {
 	}
 
 	// les lettres de la recherche apparaissent dans l'ordre dans le libellé
-	// (« expjson » trouve « Exporter la configuration (JSON) »)
+	// (« expjson » trouve « Exporter (JSON ou iCalendar) »)
 	function correspond(recherche, libelle) {
-		var q = normaliser(recherche).replace(/\s+/g, ''), l = normaliser(libelle), i = 0;
-		for (var k = 0; k < l.length && i < q.length; k++) { if (l[k] === q[i]) { i++; } }
-		return i === q.length;
+		var l = normaliser(libelle), positions = [], position = -1;
+		for (var i = 0; i < recherche.length; i++) {
+			position = l.indexOf(recherche[i], position + 1);
+			if (position === -1) { return null; }
+			positions.push(position);
+		}
+		return positions;
+	}
+
+	function afficherLibelle(cible, libelle, positions) {
+		if (!positions.length) { cible.textContent = libelle; return; }
+
+		// Revenir au libellé d'origine en gardant les accents combinés avec leur lettre.
+		var fin = 0, i = 0, morceau;
+		for (var lettre of libelle.match(/[\s\S][\u0300-\u036f]*/gu)) {
+			fin += normaliser(lettre).length;
+			var gras = positions[i] < fin;
+			while (positions[i] < fin) { i++; }
+			if (!morceau || gras !== (morceau.nodeName === 'STRONG')) {
+				morceau = cible.appendChild(gras ? document.createElement('strong') : document.createTextNode(''));
+			}
+			morceau.textContent += lettre;
+		}
 	}
 
 	function creer() {
@@ -370,10 +390,12 @@ var Commandes = (function () {
 
 	function filtrer() {
 		if (saisie) { return; }
+		var recherche = normaliser(champ.value).replace(/\s+/g, '');
 		// libellé recalculé à chaque ouverture : il peut dépendre de l'état
 		visibles = source.map(function (c) {
-			return { libelle: typeof c.libelle === 'function' ? c.libelle() : c.libelle, detail: c.detail, danger: c.danger, action: c.action };
-		}).filter(function (c) { return correspond(champ.value, c.libelle); });
+			var libelle = typeof c.libelle === 'function' ? c.libelle() : c.libelle;
+			return { libelle: libelle, positions: correspond(recherche, libelle), detail: c.detail, danger: c.danger, action: c.action };
+		}).filter(function (c) { return c.positions !== null; });
 		liste.innerHTML = '';
 		visibles.forEach(function (c, i) {
 			var li = document.createElement('li');
@@ -381,7 +403,7 @@ var Commandes = (function () {
 			li.setAttribute('role', 'option');
 			li.dataset.index = i;
 			if (c.danger) { li.className = 'danger'; } // action destructive : surlignée en rouge
-			li.appendChild(document.createElement('span')).textContent = c.libelle;
+			afficherLibelle(li.appendChild(document.createElement('span')), c.libelle, c.positions);
 			if (c.detail) {
 				var d = li.appendChild(document.createElement('span'));
 				d.className = 'detail';
