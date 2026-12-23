@@ -5,7 +5,8 @@
 // - URL de l'entête affichée sous l'origine http://calendrier.test.
 // - localStorage vidé, puis rempli si l'URL contient "?annote" : textes,
 //   fonds de jour, libellés de mois (dont un vide) et périodes (dont un jour
-//   à 4 rails, une 5e « non affichée » et une coupure de mois).
+//   à 4 rails, une 5e « non affichée » et une coupure de mois). L’aide du
+//   bouton Actions reste visible sur le calendrier vierge uniquement.
 // - "nb=<mode>" dans l'URL : rendu noir et blanc (noir-et-blanc.js).
 // - "affichage=<mode>" dans l'URL : clair ou sombre (sombre.js) ; sinon
 //   automatique, clair en headless.
@@ -39,6 +40,7 @@
 	var langue = /[?&]langue=(\w+)/.exec(location.search);
 	localStorage.setItem('langue', langue ? langue[1] : 'fr');
 	if (location.search.indexOf('annote') < 0) { return; }
+	localStorage.setItem('aideActionsFermee', '1');
 
 	var donnees = {
 		jourdetails: {

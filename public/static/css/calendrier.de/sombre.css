@@ -13,17 +13,17 @@
 
 	/* entête */
 	html.sombre:not(.nb) :is(#annee, #titre){color:#6f9fe6;}
-	html.sombre:not(.nb) .nav-semestre{
+	html.sombre:not(.nb) :is(.nav-semestre, #actions){
 		border-color:#48484a;
 		background:#2c2c2e;
 	}
-	html.sombre:not(.nb) .nav-semestre a{color:#d1d1d6;}
+	html.sombre:not(.nb) :is(.nav-semestre a, #actions){color:#d1d1d6;}
 	html.sombre:not(.nb) .nav-semestre a + a{border-left-color:#48484a;}
-	html.sombre:not(.nb) .nav-semestre a:hover{
+	html.sombre:not(.nb) :is(.nav-semestre a, #actions):hover{
 		background:#3a3a3c;
 		color:#fff;
 	}
-	html.sombre:not(.nb) .nav-semestre a:focus-visible{outline-color:#0a84ff;}
+	html.sombre:not(.nb) :is(.nav-semestre a, #actions):focus-visible{outline-color:#0a84ff;}
 
 	/* grille */
 	html.sombre:not(.nb) .nom_mois{border-color:#8e8e93;}

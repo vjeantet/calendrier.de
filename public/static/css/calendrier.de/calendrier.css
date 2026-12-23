@@ -48,7 +48,7 @@ body{
 	position:absolute;
 	top:4px;
 	left:0;
-	z-index:1;
+	z-index:3; /* aide au-dessus des bandes et des étiquettes des jours */
 	display:flex;
 	align-items:center;
 	gap:8px;
@@ -61,32 +61,100 @@ body{
 	stroke-linecap:round;
 	stroke-linejoin:round;
 }
-.nav-semestre{
+.nav-semestre, #actions{
 	display:inline-flex;
 	border:1px solid #d4d4d8;
 	border-radius:999px;
 	overflow:hidden;
 	background:#fff;
 }
-.nav-semestre a{
+.nav-semestre a, #actions{
 	display:inline-flex;
 	align-items:center;
 	justify-content:center;
-	width:34px;
-	height:28px;
 	color:#3f3f46;
 	transition:background-color .15s, color .15s;
+}
+.nav-semestre a{
+	width:34px;
+	height:28px;
 }
 .nav-semestre a + a{
 	border-left:1px solid #d4d4d8;
 }
-.nav-semestre a:hover{
+.nav-semestre a:hover, #actions:hover{
 	background:#f4f4f5;
 	color:#18181b;
 }
-.nav-semestre a:focus-visible{
+.nav-semestre a:focus-visible, #actions:focus-visible{
 	outline:2px solid #2563eb;
 	outline-offset:-2px;
+}
+#actions{
+	height:30px;
+	padding:0 12px;
+	gap:8px;
+	font:inherit;
+	font-size:13px;
+	font-weight:500;
+	cursor:pointer;
+}
+#actions kbd{
+	font:inherit;
+	font-size:11px;
+	opacity:.8;
+}
+@media (pointer:coarse), (hover:none){
+	#actions kbd{display:none;}
+}
+#aide-actions:not([hidden]){
+	position:absolute;
+	top:calc(100% + 9px);
+	left:0;
+	display:flex;
+	align-items:center;
+	width:212px;
+	padding:9px 6px 9px 13px;
+	background:#2c2c2e;
+	color:#fff;
+	border-radius:10px;
+	box-shadow:0 3px 12px rgba(0,0,0,.24);
+	font-size:13px;
+	line-height:1.4;
+}
+#aide-actions::before{
+	content:"";
+	position:absolute;
+	top:-5px;
+	left:109px;
+	width:10px;
+	height:10px;
+	background:inherit;
+	transform:rotate(45deg);
+}
+/* Sans titre, la place à droite du bouton permet de dégager les mois. */
+#entete:has(#titre:empty) #aide-actions{
+	left:calc(100% + 10px);
+	top:-4px;
+	padding-block:5px;
+}
+#entete:has(#titre:empty) #aide-actions::before{
+	left:-5px;
+	top:14px;
+}
+#aide-actions button{
+	flex:none;
+	width:32px;
+	height:32px;
+	border:0;
+	border-radius:50%;
+	background:none;
+	color:inherit;
+	font-size:20px;
+	cursor:pointer;
+}
+#aide-actions button:is(:hover, :focus-visible){
+	background:rgba(255,255,255,.15);
 }
 
 /* ---------- grille ----------

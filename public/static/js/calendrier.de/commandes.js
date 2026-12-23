@@ -1,4 +1,4 @@
-// Palette de commandes, ouverte par Cmd+Maj+P (macOS) ou Ctrl+Maj+P : un
+// Palette de commandes, ouverte par Actions, Cmd+Maj+P (macOS) ou Ctrl+Maj+P : un
 // champ de recherche et la liste des commandes qui y répondent. Flèches pour
 // choisir, Entrée ou clic pour exécuter, Échap pour fermer.
 //
@@ -55,6 +55,8 @@ var Commandes = (function () {
 	];
 
 	var pal, champ, entete, liste, fichier;
+	var bouton, aide;
+	var CLE_AIDE = 'aideActionsFermee';
 	var source = COMMANDES, visibles = [], actif = 0, focusPrec = null;
 	var saisie = null; // fonction de validation tant qu'une saisie est ouverte
 
@@ -315,6 +317,40 @@ var Commandes = (function () {
 		}
 	}
 
+	function masquerAide() {
+		if (aide.hidden) { return; }
+		aide.hidden = true;
+		bouton.removeAttribute('aria-describedby');
+		try { localStorage.setItem(CLE_AIDE, '1'); } catch (e) {}
+	}
+
+	function initActions() {
+		bouton = document.getElementById('actions');
+		var mac = /^Mac/.test(navigator.platform);
+		bouton.querySelector('kbd').textContent = mac ? '⇧⌘P' : t('Ctrl+Maj+P', 'Ctrl+Shift+P');
+		bouton.setAttribute('aria-keyshortcuts', mac ? 'Meta+Shift+P' : 'Control+Shift+P');
+		bouton.addEventListener('click', basculer);
+
+		aide = document.getElementById('aide-actions');
+		try { if (localStorage.getItem(CLE_AIDE)) { return; } } catch (e) {}
+		document.getElementById('texte-actions').textContent = t(
+			'Importez, exportez ou passez en mode sombre.',
+			'Import, export or switch to dark mode.'
+		);
+		var fermerAide = aide.querySelector('button');
+		fermerAide.setAttribute('aria-label', t('Fermer l’aide', 'Dismiss tip'));
+		fermerAide.addEventListener('click', function () {
+			masquerAide();
+			bouton.focus({ preventScroll: true });
+		});
+		bouton.setAttribute('aria-describedby', 'texte-actions');
+		aide.hidden = false;
+	}
+
+	function basculer() {
+		if (pal.hidden) { ouvrir(); } else { fermer(true); }
+	}
+
 	function creer() {
 		pal = document.createElement('div');
 		pal.id = 'palette-commandes';
@@ -343,6 +379,7 @@ var Commandes = (function () {
 		pal.appendChild(liste);
 		// rattachée à <html> comme les autres popovers : hors du zoom de <body>
 		document.documentElement.appendChild(pal);
+		initActions();
 
 		fichier = document.createElement('input');
 		fichier.type = 'file';
@@ -384,7 +421,7 @@ var Commandes = (function () {
 			if (li) { executer(+li.dataset.index); }
 		});
 		document.addEventListener('mousedown', function (e) {
-			if (!pal.hidden && !pal.contains(e.target)) { fermer(false); }
+			if (!pal.hidden && !pal.contains(e.target) && !bouton.contains(e.target)) { fermer(false); }
 		}, true);
 		window.addEventListener('blur', function () { fermer(false); });
 		window.addEventListener('beforeprint', function () { fermer(false); });
@@ -394,7 +431,10 @@ var Commandes = (function () {
 			if (e.shiftKey && (e.metaKey || e.ctrlKey) && !e.altKey && (e.key === 'p' || e.key === 'P')) {
 				e.preventDefault();
 				e.stopPropagation();
-				if (pal.hidden) { ouvrir(); } else { fermer(true); }
+				basculer();
+			} else if (e.key === 'Escape' && !aide.hidden) {
+				if (aide.contains(document.activeElement)) { bouton.focus({ preventScroll: true }); }
+				masquerAide();
 			}
 		}, true);
 	}
@@ -443,6 +483,7 @@ var Commandes = (function () {
 	// choix : liste proposée à la place des commandes, sous un en-tête
 	// { titre, detail }
 	function ouvrir(choix, tete) {
+		masquerAide();
 		source = choix || COMMANDES;
 		saisie = null;
 		pal.classList.remove('saisie');
@@ -457,6 +498,7 @@ var Commandes = (function () {
 		champ.value = '';
 		filtrer();
 		pal.hidden = false;
+		bouton.setAttribute('aria-expanded', 'true');
 		champ.focus();
 	}
 
@@ -464,6 +506,7 @@ var Commandes = (function () {
 	function fermer(rendreFocus) {
 		if (pal.hidden) { return; }
 		pal.hidden = true;
+		bouton.setAttribute('aria-expanded', 'false');
 		saisie = null;
 		if (rendreFocus && focusPrec && focusPrec.focus) { focusPrec.focus({ preventScroll: true }); }
 		focusPrec = null;
