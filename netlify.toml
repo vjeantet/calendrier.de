@@ -3,6 +3,12 @@
   publish = "public"
   command = ""
 
+# La page et ses routes réécrites chargent leurs ressources depuis la même origine.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'"
+
 # Un fichier existant (public/static/...) est toujours servi en priorité :
 # sans "force", les règles ci-dessous ne s'appliquent qu'aux chemins absents.
 [[redirects]]
